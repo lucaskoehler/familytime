@@ -44,6 +44,14 @@ await page.getByText('Eingetragen in „Familie“, 15:15–16:30').waitFor();
 await page.keyboard.press('Escape');
 await page.getByRole('list', { name: 'Termine' }).getByText('Kasper kommt nach Geeste').waitFor();
 await page.getByRole('dialog').waitFor({ state: 'detached' });
+// Die Kasper-Vorstellung steht jetzt im Kalender, was daneben liegt, ist zunächst ausgeblendet
+const filter = page.getByRole('switch', { name: /Überschneidungen ausblenden/ });
+assert(await filter.isChecked(), 'Filter ist anfangs an');
+assert.equal(await page.getByText('Überschneidet sich').count(), 0);
+await page.locator('label', { hasText: 'Überschneidungen ausblenden' }).click();
+await page.getByText('Überschneidet sich mit euren Terminen').first().waitFor();
+await page.locator('label', { hasText: 'Überschneidungen ausblenden' }).click();
+await page.getByText('Überschneidet sich mit euren Terminen').first().waitFor({ state: 'detached' });
 await nav('Nächster Tag').click();
 await nav('Heute').click();
 await nav('Heute').waitFor({ state: 'detached' });

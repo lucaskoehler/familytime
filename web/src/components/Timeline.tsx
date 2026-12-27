@@ -1,4 +1,4 @@
-import { Button } from '@heroui/react';
+import { Button, Switch } from '@heroui/react';
 import { CalendarX2, House, type LucideIcon, Trees } from 'lucide-react';
 import type { ReactNode } from 'react';
 import type { CalEvent, DayPlan, Suggestion } from '../../../shared/types.ts';
@@ -48,7 +48,7 @@ function Time({ s }: { s: Suggestion }) {
   return (
     <span className="w-13 shrink-0 tabular-nums">
       <span className="block leading-snug font-semibold">{hm(s.open[0])}</span>
-      {!s.timeUnknown && <span className="block text-sm leading-snug text-muted"><span className="sr-only">bis </span><span aria-hidden>–</span>{hm(s.open[1])}</span>}
+      {!s.timeUnknown && <span className="block text-sm leading-snug text-muted"><span className="sr-only">bis </span>{hm(s.open[1])}</span>}
     </span>
   );
 }
@@ -94,13 +94,28 @@ export function IdeaRows({ items, narrow = false, ahead = false, onOpen }: { ite
 }
 
 /** Keine einzige Idee: sagen, was hilft */
-function NoIdeas({ narrow = false }: { narrow?: boolean }) {
+function NoIdeas({ narrow = false, hidden }: { narrow?: boolean; hidden: boolean }) {
+  if (hidden) return <p className={`rounded-2xl border border-dashed border-border text-sm ${narrow ? 'p-3' : 'px-4 py-3.5'}`}>Alles, was offen hat, überschneidet sich mit euren Terminen.</p>;
   return (
     <p className={`rounded-2xl border border-dashed border-border text-sm ${narrow ? 'p-3' : 'px-4 py-3.5'}`}>
       Zum Wetter passt gerade nichts, das offen hat. <a href="#einstellungen" className="font-semibold text-accent underline underline-offset-2">Umkreis vergrößern</a>
     </p>
   );
 }
+
+/** Filter für alles, was mit einem Termin kollidiert. Gilt für Tag und Wochenende, gemerkt je Gerät. */
+export function ClashFilter({ on, count, onChange }: { on: boolean; count: number; onChange: (v: boolean) => void }) {
+  return (
+    <Switch isSelected={on} onChange={onChange} className="-mt-2.5 mb-2.5 w-full">
+      <Switch.Content className="flex min-h-11 w-full items-center justify-between gap-4 text-left text-sm">
+        <span>Überschneidungen ausblenden{count > 0 && <span className="text-muted"> ({count})</span>}</span>
+        <Switch.Control className={`shrink-0 ${on ? '' : 'bg-[#a9babd]!'}`}><Switch.Thumb /></Switch.Control>
+      </Switch.Content>
+    </Switch>
+  );
+}
+
+const visible = (ideas: Suggestion[], hideClash: boolean) => (hideClash ? ideas.filter((s) => !s.clash) : ideas);
 
 /** Erst das Besondere, dann was immer geht. Die Reihenfolge darin kommt vom Server. */
 const groups = (items: Suggestion[], special: string) => [
@@ -109,9 +124,9 @@ const groups = (items: Suggestion[], special: string) => [
 ].filter((g) => g.items.length);
 
 /** Tagesansicht: alles, was geht */
-export function IdeaList({ day, onOpen, ahead }: { day: DayPlan; onOpen: Open; ahead?: ReactNode }) {
+export function IdeaList({ day, hideClash, onOpen, ahead }: { day: DayPlan; hideClash: boolean; onOpen: Open; ahead?: ReactNode }) {
   if (day.over) return <>{day.isToday && <p className="text-sm text-muted">Für heute ist es zu spät.</p>}{ahead}</>;
-  const list = groups(day.ideas, day.isToday ? 'Besonderes heute' : 'Besonderes an diesem Tag');
+  const list = groups(visible(day.ideas, hideClash), day.isToday ? 'Besonderes heute' : 'Besonderes an diesem Tag');
   const special = list.filter((g) => g.items[0].special);
   const rest = list.filter((g) => !g.items[0].special);
   const show = (g: (typeof list)[number]) => (
@@ -120,27 +135,29 @@ export function IdeaList({ day, onOpen, ahead }: { day: DayPlan; onOpen: Open; a
       <IdeaRows items={g.items} onOpen={onOpen} />
     </section>
   );
-  return <>{!list.length && <NoIdeas />}{special.map(show)}{ahead}{rest.map(show)}</>;
+  return <>{!list.length && <NoIdeas hidden={day.ideas.length > 0} />}{special.map(show)}{ahead}{rest.map(show)}</>;
 }
 
 /** Wochenende: Termine, dann eine Auswahl je Tag. Beide Listen beginnen auf derselben Höhe. */
-export function WeekendGrid({ days, onOpen, onDay }: { days: DayPlan[]; onOpen: Open; onDay: (date: string) => void }) {
+export function WeekendGrid({ days, hideClash, filter, onOpen, onDay }: { days: DayPlan[]; hideClash: boolean; filter: ReactNode; onOpen: Open; onDay: (date: string) => void }) {
   return (
     <div className="space-y-4">
       {days.some((d) => d.events.length) && (
         <div className="grid grid-cols-2 gap-3 sm:gap-5">{days.map((d) => <div key={d.date} className="min-w-0"><EventList events={d.events} narrow /></div>)}</div>
       )}
+      {filter}
       <div className="grid grid-cols-2 items-start gap-3 sm:gap-5">
         {days.map((d) => {
-          const top = d.ideas.filter((s) => s.top);
-          const count = new Set(d.ideas.map((s) => s.id)).size;
+          const ideas = visible(d.ideas, hideClash);
+          const top = ideas.filter((s) => s.top);
+          const count = new Set(ideas.map((s) => s.id)).size;
           return (
             <div key={d.date} className="min-w-0">
               <div className="space-y-3">
                 {groups(top, 'Besonderes').map((g) => <section key={g.title}><h3 className="mb-1.5 text-sm font-semibold">{g.title}</h3><IdeaRows items={g.items} narrow onOpen={onOpen} /></section>)}
               </div>
               {count > new Set(top.map((s) => s.id)).size && <Button variant="ghost" size="lg" fullWidth className="mt-1 px-2" onPress={() => onDay(d.date)}>Alle {count} zeigen</Button>}
-              {!top.length && !d.isPast && (d.over ? <p className="text-sm text-muted">Für heute ist es zu spät.</p> : <NoIdeas narrow />)}
+              {!top.length && !d.isPast && (d.over ? <p className="text-sm text-muted">Für heute ist es zu spät.</p> : <NoIdeas narrow hidden={d.ideas.length > 0} />)}
             </div>
           );
         })}

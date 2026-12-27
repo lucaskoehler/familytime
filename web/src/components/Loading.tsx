@@ -46,6 +46,7 @@ function DayLoading() {
         </div>
         <Skeleton className="h-11 rounded-xl bg-default" />
       </div>
+      <div className="-mt-2.5 mb-2.5 flex h-11 items-center justify-between"><Bar className="h-3.5 w-52 bg-default" /><Bar className="h-5 w-10 bg-default" /></div>
       <Rows count={2} />
       <Rows count={5} />
     </div>

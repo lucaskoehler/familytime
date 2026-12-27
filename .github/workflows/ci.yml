@@ -1,0 +1,42 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+env:
+  IMAGE: ghcr.io/lucaskoehler/familytime
+
+jobs:
+  docker:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+      # Der Build prüft Typen und Tests mit
+      - run: docker build -t familytime:ci --label org.opencontainers.image.revision=${{ github.sha }} .
+      - name: Container im Demo-Modus starten
+        run: |
+          docker run -d --name familytime -p 8098:8080 -e FAMILYTIME_DEMO=1 -e FAMILYTIME_NOW=2026-12-27T08:20:00+01:00 familytime:ci
+          for i in $(seq 1 20); do curl -fsS http://127.0.0.1:8098/health && exit 0; sleep 1; done
+          docker logs familytime; exit 1
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Browser-Smoketest gegen den Container
+        run: |
+          mkdir -p /tmp/pw && cp tests/smoke.mjs /tmp/pw/ && cd /tmp/pw
+          npm init -y >/dev/null && npm install playwright@1.49.1
+          npx playwright install --with-deps chromium
+          node smoke.mjs http://127.0.0.1:8098
+      - name: In die GitHub Container Registry pushen (nur main)
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: |
+          VERSION=$(node -p "require('./package.json').version")
+          echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+          for TAG in latest "$VERSION" "sha-${GITHUB_SHA::7}"; do
+            docker tag familytime:ci "$IMAGE:$TAG"
+            docker push "$IMAGE:$TAG"
+          done

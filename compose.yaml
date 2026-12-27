@@ -1,0 +1,11 @@
+services:
+  familytime:
+    build: .
+    image: familytime:local
+    container_name: familytime
+    restart: unless-stopped
+    ports:
+      - "8098:8080"
+    volumes:
+      - ./data:/data
+    mem_limit: 256m

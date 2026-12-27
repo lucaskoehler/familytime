@@ -1,0 +1,11 @@
+# Portainer → Stacks → Add stack → Web editor. Nutzt das fertige Image aus der GitHub Container Registry.
+services:
+  familytime:
+    image: ghcr.io/lucaskoehler/familytime:latest
+    container_name: familytime
+    restart: unless-stopped
+    ports:
+      - "8098:8080"
+    volumes:
+      - /opt/familytime/data:/data
+    mem_limit: 256m

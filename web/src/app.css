@@ -1,0 +1,41 @@
+@import 'tailwindcss';
+@import '@heroui/styles';
+
+:root, .light {
+  --background: #e6eef0;
+  --foreground: #12343b;
+  --surface: #ffffff;
+  --surface-foreground: #12343b;
+  --surface-secondary: #f1f6f6;
+  --muted: #4d6a70;
+  --accent: #1f6b58;
+  --accent-foreground: #ffffff;
+  --default: #dbe6e8;
+  --default-foreground: #12343b;
+  --border: #cfdcdf;
+  --separator: #dce6e8;
+  --radius: 0.625rem;
+}
+@theme inline {
+  --font-sans: 'Familjen Grotesk Variable', system-ui, sans-serif;
+  --text-sm: 0.875rem;
+  --text-base: 1rem;
+  --text-lg: 1.125rem;
+  --text-xl: 1.5rem;
+}
+html { background: var(--background); -webkit-text-size-adjust: 100%; }
+body { min-height: 100dvh; color: var(--foreground); font-family: var(--font-sans); font-size: 1rem; line-height: 1.4; }
+h1, h2, h3 { text-wrap: balance; }
+
+@keyframes fall { from { transform: translateY(-14px); } to { transform: translateY(14px); } }
+@keyframes flake { from { transform: translate(-3px, -12px); } to { transform: translate(3px, 14px); } }
+@keyframes sails { to { transform: rotate(360deg); } }
+.drop { animation: fall 0.9s linear infinite; }
+.flake { animation: flake 3.4s linear infinite; }
+.sails { transform-box: view-box; transform-origin: 132px 40px; animation: sails var(--turn, 24s) linear infinite; }
+@media (prefers-reduced-motion: reduce) { .drop, .flake, .sails { animation: none; } }
+
+/* Gewählte Ansicht deutlich abheben */
+.toggle-button[data-selected='true'] { background: var(--surface); color: var(--foreground); }
+/* In weißen Karten wäre Weiß unsichtbar */
+section .toggle-button[data-selected='true'] { background: var(--accent); color: var(--accent-foreground); }

@@ -1,0 +1,62 @@
+// Browsertest gegen einen laufenden Demo-Server:
+// FAMILYTIME_DEMO=1 FAMILYTIME_NOW=2026-12-27T08:20:00+01:00, dann: node tests/smoke.mjs http://127.0.0.1:8080
+import assert from 'node:assert/strict';
+import { chromium } from 'playwright';
+
+const url = process.argv[2] ?? 'http://127.0.0.1:8080';
+const browser = await chromium.launch({ executablePath: process.env.CHROME, args: ['--no-sandbox', '--no-proxy-server'] });
+const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, locale: 'de-DE', timezoneId: 'Europe/Berlin' });
+const page = await ctx.newPage();
+const errors = [];
+page.on('pageerror', (e) => errors.push(e.message));
+page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+await page.clock.setFixedTime('2026-12-27T08:20:00+01:00');
+const nav = (name) => page.getByRole('button', { name, exact: true });
+const width = () => page.evaluate(() => document.documentElement.scrollWidth);
+
+await page.goto(url);
+await page.getByText('Vormittag frei').waitFor();
+await page.getByRole('heading', { name: 'Nachmittags Regen, sonst trocken' }).waitFor();
+assert(await page.getByText('Mittagessen bei Oma').count() >= 2, 'Termin steht in Karte und Tagesplan');
+assert(await nav('Vorheriger Tag').isDisabled(), 'kein Blättern in die Vergangenheit');
+assert.equal(await width(), 390);
+
+await nav('Nächster Tag').click();
+await page.getByRole('heading', { name: 'Morgen' }).waitFor();
+await nav('Vorheriger Tag').click();
+await page.getByRole('heading', { name: 'Heute' }).waitFor();
+
+await page.getByRole('button', { name: /Zappelarena/ }).first().click();
+await page.getByRole('dialog').getByText(/Geöffnet 1\d–1\d Uhr/).waitFor();
+await page.getByRole('button', { name: 'Nicht mehr vorschlagen' }).click();
+await page.getByRole('dialog').waitFor({ state: 'detached' });
+await page.waitForFunction(() => !document.body.innerText.includes('Zappelarena'));
+
+await page.getByRole('radio', { name: 'Wochenende' }).click();
+await page.getByRole('heading', { name: 'Dieses Wochenende' }).waitFor();
+assert(await nav('Vorheriges Wochenende').isDisabled());
+await nav('Nächstes Wochenende').click();
+await page.getByText('Kindergeburtstag Mia').waitFor();
+const [sat, sun] = await Promise.all(['Samstag', 'Sonntag'].map((n) => page.getByRole('region', { name: n }).boundingBox()));
+assert(sat.y === sun.y && sun.x >= sat.x + sat.width, 'Samstag und Sonntag stehen nebeneinander');
+assert.equal(await width(), 390);
+
+await page.getByRole('button', { name: 'Einstellungen' }).click();
+const slider = page.getByRole('slider');
+await slider.focus();
+await page.keyboard.press('ArrowLeft');
+await page.getByText('25 km').waitFor();
+await page.getByRole('button', { name: 'Einblenden' }).click();
+await page.getByText('Ausgeblendet').waitFor({ state: 'detached' });
+await page.reload();
+await page.getByText('25 km').waitFor();
+await slider.focus();
+await page.keyboard.press('ArrowRight');
+await page.getByText('30 km').waitFor();
+await page.getByRole('button', { name: 'Ort ändern' }).click();
+await page.getByLabel('Neuer Ort').fill('Lingen');
+await page.getByRole('button', { name: 'Suchen' }).click();
+await page.getByRole('button', { name: /^Lingen/ }).waitFor();
+assert.deepEqual(errors, []);
+await browser.close();
+console.log('Smoketest ok');

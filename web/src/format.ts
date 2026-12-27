@@ -1,0 +1,43 @@
+import {
+  Baby, CloudDrizzle, CloudFog, CloudLightning, CloudRain, CloudSnow, CloudSun, Cloudy, Drama, Flower2, Landmark, type LucideIcon,
+  PartyPopper, Rabbit, Store, Sun, ToyBrick, Trees, WavesLadder,
+} from 'lucide-react';
+import type { Category, PartKey, Sky, Suggestion } from '../../shared/types.ts';
+
+export const hm = (m: number): string => `${String(Math.floor(m / 60) % 24).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
+/** 10:00 → 10, 10:30 → 10:30 */
+const short = (m: number) => (m % 60 ? hm(m) : String(Math.floor(m / 60) % 24 || (m ? 24 : 0)));
+export const span = (a: number, b: number): string => `${short(a)}–${short(b)} Uhr`;
+
+const at = (date: string) => new Date(`${date}T12:00:00`);
+export const dayName = (date: string) => at(date).toLocaleDateString('de-DE', { weekday: 'long' });
+export const dayLong = (date: string) => at(date).toLocaleDateString('de-DE', { day: 'numeric', month: 'long' });
+export const dayShort = (date: string) => at(date).toLocaleDateString('de-DE', { day: 'numeric', month: 'numeric' });
+
+export function addDays(date: string, n: number): string {
+  const d = new Date(`${date}T12:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + n);
+  return d.toISOString().slice(0, 10);
+}
+export const weekday = (date: string) => new Date(`${date}T12:00:00Z`).getUTCDay();
+/** Samstag des laufenden Wochenendes (sonntags: gestern) */
+export const saturday = (date: string) => (weekday(date) === 0 ? addDays(date, -1) : addDays(date, 6 - weekday(date)));
+export const todayLocal = () => new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Berlin' });
+
+export const deg = (n: number) => `${n}°`.replace('-', '−');
+export const PART_LABEL: Record<PartKey, string> = { morning: 'Vormittag', noon: 'Mittag', afternoon: 'Nachmittag' };
+
+export const CATEGORY_ICON: Record<Category, LucideIcon> = {
+  markt: Store, buehne: Drama, baden: WavesLadder, spielen: ToyBrick, tiere: Rabbit, natur: Trees, museum: Landmark, fest: PartyPopper, treff: Baby, park: Flower2,
+};
+export const SKY_ICON: Record<Sky, LucideIcon> = {
+  clear: Sun, partly: CloudSun, cloudy: Cloudy, fog: CloudFog, drizzle: CloudDrizzle, rain: CloudRain, snow: CloudSnow, thunder: CloudLightning,
+};
+
+/** Wann: Beginn bei festen Terminen, sonst Öffnungszeit */
+export function when(s: Suggestion): string {
+  if (s.timeUnknown === 'time') return 'Uhrzeit offen';
+  if (s.timeUnknown === 'end') return `ab ${short(s.open[0])} Uhr`;
+  if (s.category === 'spielen' && s.setting === 'outdoor') return 'Jederzeit';
+  return s.fixed ? span(...s.open) : `offen ${span(...s.open)}`;
+}

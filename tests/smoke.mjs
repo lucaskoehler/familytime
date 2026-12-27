@@ -44,14 +44,23 @@ await page.getByText('Eingetragen in „Familie“, 15:15–16:30').waitFor();
 await page.keyboard.press('Escape');
 await page.getByRole('list', { name: 'Termine' }).getByText('Kasper kommt nach Geeste').waitFor();
 await page.getByRole('dialog').waitFor({ state: 'detached' });
-// Die Kasper-Vorstellung steht jetzt im Kalender, was daneben liegt, ist zunächst ausgeblendet
-const filter = page.getByRole('switch', { name: /Überschneidungen ausblenden/ });
-assert(await filter.isChecked(), 'Filter ist anfangs an');
-assert.equal(await page.getByText('Überschneidet sich').count(), 0);
-await page.locator('label', { hasText: 'Überschneidungen ausblenden' }).click();
-await page.getByText('Überschneidet sich mit euren Terminen').first().waitFor();
-await page.locator('label', { hasText: 'Überschneidungen ausblenden' }).click();
-await page.getByText('Überschneidet sich mit euren Terminen').first().waitFor({ state: 'detached' });
+// Die Kasper-Vorstellung steht jetzt im Kalender. Was daneben liegt, ist gekennzeichnet und lässt sich in den Einstellungen ausblenden.
+const clash = page.getByText('Überschneidet sich mit euren Terminen').first();
+const toggleClash = async () => {
+  await nav('Einstellungen').click();
+  const saved = page.waitForResponse((r) => r.url().endsWith('/api/settings') && r.request().method() === 'PATCH');
+  await page.locator('label', { hasText: 'Überschneidungen ausblenden' }).click();
+  await saved;
+  await nav('Zurück zum Kalender').click();
+  await nav('Nächster Tag').click();
+  await page.getByRole('heading', { name: 'Geht immer wieder' }).waitFor();
+};
+await clash.waitFor();
+assert.equal(await page.getByRole('switch').count(), 0, 'kein Schalter in der Tagesansicht');
+await toggleClash();
+assert.equal(await clash.count(), 0, 'Überschneidungen sind ausgeblendet');
+await toggleClash();
+await clash.waitFor();
 await nav('Nächster Tag').click();
 await nav('Heute').click();
 await nav('Heute').waitFor({ state: 'detached' });

@@ -52,6 +52,9 @@ export function SettingsView({ onBack }: { onBack: () => void }) {
           <Area s={s} save={save} />
           <CalendarSettings calendar={s.calendar} onSaved={apply} />
           <Children s={s} save={save} />
+          <Section title="Anzeige">
+            <Toggle label="Überschneidungen ausblenden" hint="Zeigt nur Ideen, die neben euren Terminen Platz haben." on={s.hideClash} onChange={(v) => void save({ hideClash: v })} />
+          </Section>
           <Section title="Woher die Ideen kommen">
             {data.sources.map((q) => <Toggle key={q.id} label={q.label} hint={q.description} on={s.sources[q.id] !== false} onChange={(v) => void save({ sources: { ...s.sources, [q.id]: v } })} />)}
             {s.sources.places !== false && s.places.map((p) => (

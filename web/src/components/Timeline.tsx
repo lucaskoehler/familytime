@@ -1,4 +1,4 @@
-import { Button, Switch } from '@heroui/react';
+import { Button } from '@heroui/react';
 import { CalendarX2, House, type LucideIcon, Trees } from 'lucide-react';
 import type { ReactNode } from 'react';
 import type { CalEvent, DayPlan, Suggestion } from '../../../shared/types.ts';
@@ -103,18 +103,7 @@ function NoIdeas({ narrow = false, hidden }: { narrow?: boolean; hidden: boolean
   );
 }
 
-/** Filter für alles, was mit einem Termin kollidiert. Gilt für Tag und Wochenende, gemerkt je Gerät. */
-export function ClashFilter({ on, count, onChange }: { on: boolean; count: number; onChange: (v: boolean) => void }) {
-  return (
-    <Switch isSelected={on} onChange={onChange} className="-mt-2.5 mb-2.5 w-full">
-      <Switch.Content className="flex min-h-11 w-full items-center justify-between gap-4 text-left text-sm">
-        <span>Überschneidungen ausblenden{count > 0 && <span className="text-muted"> ({count})</span>}</span>
-        <Switch.Control className={`shrink-0 ${on ? '' : 'bg-[#a9babd]!'}`}><Switch.Thumb /></Switch.Control>
-      </Switch.Content>
-    </Switch>
-  );
-}
-
+/** „Überschneidungen ausblenden“ aus den Einstellungen */
 const visible = (ideas: Suggestion[], hideClash: boolean) => (hideClash ? ideas.filter((s) => !s.clash) : ideas);
 
 /** Erst das Besondere, dann was immer geht. Die Reihenfolge darin kommt vom Server. */
@@ -139,13 +128,12 @@ export function IdeaList({ day, hideClash, onOpen, ahead }: { day: DayPlan; hide
 }
 
 /** Wochenende: Termine, dann eine Auswahl je Tag. Beide Listen beginnen auf derselben Höhe. */
-export function WeekendGrid({ days, hideClash, filter, onOpen, onDay }: { days: DayPlan[]; hideClash: boolean; filter: ReactNode; onOpen: Open; onDay: (date: string) => void }) {
+export function WeekendGrid({ days, hideClash, onOpen, onDay }: { days: DayPlan[]; hideClash: boolean; onOpen: Open; onDay: (date: string) => void }) {
   return (
     <div className="space-y-4">
       {days.some((d) => d.events.length) && (
         <div className="grid grid-cols-2 gap-3 sm:gap-5">{days.map((d) => <div key={d.date} className="min-w-0"><EventList events={d.events} narrow /></div>)}</div>
       )}
-      {filter}
       <div className="grid grid-cols-2 items-start gap-3 sm:gap-5">
         {days.map((d) => {
           const ideas = visible(d.ideas, hideClash);

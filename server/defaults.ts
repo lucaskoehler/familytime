@@ -3,6 +3,7 @@ import type { Settings } from '../shared/types.ts';
 export const DEFAULT_SETTINGS: Settings = {
   home: { name: 'Meppen', lat: 52.6906, lon: 7.291 },
   radiusKm: 30,
+  hideClash: false,
   children: [],
   sources: { events: true, waslosin: true, pois: true, places: true },
   hidden: [],

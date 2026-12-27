@@ -69,7 +69,7 @@ app.get<{ Querystring: { from: string; days: number } }>('/api/plan', {
   const shown = new Set<string>();
   reply.header('cache-control', 'no-store');
   return {
-    today: n.date, place: s.home.name, radiusKm: s.radiusKm,
+    today: n.date, place: s.home.name, radiusKm: s.radiusKm, hideClash: s.hideClash,
     status: { calendar: cal.state, calendarMessage: cal.message, weather: weather?.state ?? 'error', activities: act.state },
     writable: writable(),
     days: dates.map((date) => {
@@ -113,6 +113,7 @@ app.patch<{ Body: Partial<Settings> }>('/api/settings', {
           properties: { name: { type: 'string', minLength: 1, maxLength: 80 }, lat: { type: 'number', minimum: -90, maximum: 90 }, lon: { type: 'number', minimum: -180, maximum: 180 } },
         },
         radiusKm: { type: 'integer', minimum: 5, maximum: 100 },
+        hideClash: { type: 'boolean' },
         children: { type: 'array', maxItems: 10, items: { type: 'string', pattern: '^\\d{4}-(0[1-9]|1[0-2])$' } },
         sources: { type: 'object', additionalProperties: { type: 'boolean' } },
         hidden: { type: 'array', maxItems: 1000, items: { type: 'object', required: ['id', 'title'], additionalProperties: false, properties: { id: { type: 'string' }, title: { type: 'string' } } } },

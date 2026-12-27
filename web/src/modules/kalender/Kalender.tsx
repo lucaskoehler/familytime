@@ -1,23 +1,19 @@
 import { Alert, Button, ToggleButton, ToggleButtonGroup } from '@heroui/react';
 import { ChevronLeft, ChevronRight, Info, Settings } from 'lucide-react';
-import { type ReactNode, useState } from 'react';
+import { useState } from 'react';
 import type { PlanResponse, Suggestion } from '../../../../shared/types.ts';
 import { api, forgetPlans, type SettingsResponse, useHighlights, usePlan } from '../../api.ts';
 import { DayHead, DaySummary } from '../../components/DaySummary.tsx';
 import { IdeaDrawer } from '../../components/IdeaDrawer.tsx';
 import { Loading, Rows } from '../../components/Loading.tsx';
-import { ClashFilter, EventList, IdeaList, IdeaRows, WeekendGrid } from '../../components/Timeline.tsx';
+import { EventList, IdeaList, IdeaRows, WeekendGrid } from '../../components/Timeline.tsx';
 import { addDays, dayLong, dayName, saturday, todayLocal } from '../../format.ts';
-
-const HIDE = 'familytime.hideClash';
-const storedHide = () => { try { return localStorage.getItem(HIDE) !== 'false'; } catch { return true; } };
 
 type View = 'day' | 'weekend';
 const stored = (): View => { try { return localStorage.getItem('familytime.view') === 'weekend' ? 'weekend' : 'day'; } catch { return 'day'; } };
 
 export function Kalender() {
   const [view, setView] = useState<View>(stored);
-  const [hideClash, setHideClash] = useState(storedHide);
   const [today, setToday] = useState(todayLocal);
   const [date, setDate] = useState(today);
   const [idea, setIdea] = useState<Suggestion | null>(null);
@@ -41,12 +37,6 @@ export function Kalender() {
   const go = (n: number) => { setDate(n < 0 && addDays(from, n) < first ? today : addDays(from, n)); scrollTo({ top: 0 }); };
 
   const openDay = (d: string) => { switchTo('day'); setDate(d); scrollTo({ top: 0 }); };
-
-  const clashes = plan?.days.reduce((n, d) => n + d.ideas.filter((s) => s.clash).length, 0) ?? 0;
-  // Auf der Seite von heute immer zeigen, der Filter gilt dort auch für den Ausblick
-  const filter = (clashes > 0 || (view === 'day' && plan?.days[0].isToday)) && (
-    <ClashFilter on={hideClash} count={clashes} onChange={(v) => { setHideClash(v); try { localStorage.setItem(HIDE, String(v)); } catch { /* egal */ } }} />
-  );
 
   const hide = async (s: Suggestion) => {
     const { settings } = await api<SettingsResponse>('/settings');
@@ -92,11 +82,11 @@ export function Kalender() {
       )}
       {!plan && !error && <Loading weekend={view === 'weekend'} />}
       {plan && <Notices plan={plan} />}
-      {plan && view === 'day' && <Day key={plan.days[0].date} plan={plan} hideClash={hideClash} filter={filter} onOpen={setIdea} onTomorrow={() => go(1)} />}
+      {plan && view === 'day' && <Day key={plan.days[0].date} plan={plan} onOpen={setIdea} onTomorrow={() => go(1)} />}
       {plan && view === 'weekend' && (
         <div className="space-y-5">
           <div className="grid grid-cols-2 gap-3 sm:gap-5">{plan.days.map((d) => <DayHead key={d.date} day={d} onOpen={() => openDay(d.date)} />)}</div>
-          <WeekendGrid days={plan.days} hideClash={hideClash} filter={filter} onOpen={setIdea} onDay={openDay} />
+          <WeekendGrid days={plan.days} hideClash={plan.hideClash} onOpen={setIdea} onDay={openDay} />
         </div>
       )}
       <a href="#info" className="mx-auto mt-6 flex min-h-11 w-fit items-center gap-1.5 px-3 text-sm text-muted underline underline-offset-2"><Info size={16} aria-hidden />Woher kommen die Infos?</a>
@@ -106,8 +96,8 @@ export function Kalender() {
 }
 
 /** Ausblick, nur auf der Seite von heute. Platzhalter hält die Höhe, bis die Daten da sind. */
-function Ahead({ plan, hideClash, onOpen }: { plan: PlanResponse; hideClash: boolean; onOpen: (s: Suggestion) => void }) {
-  const list = useHighlights(plan)?.filter((s) => !hideClash || !s.clash);
+function Ahead({ plan, onOpen }: { plan: PlanResponse; onOpen: (s: Suggestion) => void }) {
+  const list = useHighlights(plan)?.filter((s) => !plan.hideClash || !s.clash);
   if (!list) return <div className="loading" aria-hidden><Rows count={3} /></div>;
   if (!list.length) return null;
   return (
@@ -118,7 +108,7 @@ function Ahead({ plan, hideClash, onOpen }: { plan: PlanResponse; hideClash: boo
   );
 }
 
-function Day({ plan, hideClash, filter, onOpen, onTomorrow }: { plan: PlanResponse; hideClash: boolean; filter: ReactNode; onOpen: (s: Suggestion) => void; onTomorrow: () => void }) {
+function Day({ plan, onOpen, onTomorrow }: { plan: PlanResponse; onOpen: (s: Suggestion) => void; onTomorrow: () => void }) {
   const day = plan.days[0];
   return (
     <div className="space-y-5">
@@ -126,8 +116,7 @@ function Day({ plan, hideClash, filter, onOpen, onTomorrow }: { plan: PlanRespon
         <DaySummary day={day} />
         <EventList events={day.events} />
       </div>
-      {filter}
-      <IdeaList day={day} hideClash={hideClash} onOpen={onOpen} ahead={day.isToday && <Ahead plan={plan} hideClash={hideClash} onOpen={onOpen} />} />
+      <IdeaList day={day} hideClash={plan.hideClash} onOpen={onOpen} ahead={day.isToday && <Ahead plan={plan} onOpen={onOpen} />} />
       {day.over && day.isToday && <Button size="lg" fullWidth onPress={onTomorrow}>Was geht morgen?</Button>}
     </div>
   );

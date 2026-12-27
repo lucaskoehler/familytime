@@ -131,6 +131,7 @@ export interface PlanResponse {
   status: { calendar: SourceState; calendarMessage?: string; weather: SourceState; activities: SourceState };
   place: string;
   radiusKm: number;
+  hideClash: boolean;
   /** Kalender, in die Familytime eintragen kann; leer ohne iCloud-Anmeldung */
   writable: CalendarInfo[];
 }
@@ -162,6 +163,8 @@ export interface CalendarInfo { url: string; name: string; color?: string }
 export interface Settings {
   home: { name: string; lat: number; lon: number };
   radiusKm: number;
+  /** Ideen weglassen, die sich mit einem Termin überschneiden */
+  hideClash: boolean;
   /** Geburtsmonate YYYY-MM */
   children: string[];
   sources: Record<string, boolean>;

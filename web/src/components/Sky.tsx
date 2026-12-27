@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import type { PartSummary, Sky as SkyKind } from '../../../shared/types.ts';
 
 const TOP: Record<SkyKind, string> = {
@@ -36,26 +36,41 @@ export function SkyPiece({ sky }: { sky: SkyKind }) {
   );
 }
 
-/** Flaches Land mit Mühle, Hof und Birken. Die Flügel drehen je nach Wind. */
-export function Land({ parts, small = false, wind = 10 }: { parts: PartSummary[]; small?: boolean; wind?: number }) {
+/** Schafe: wo sie stehen, wie weit sie wandern (Vorzeichen = Richtung) und wie lange eine Runde dauert */
+const SHEEP = [[388, 73, -30, 31], [412, 76, 26, 38], [610, 73, 34, 27]];
+
+/** Flaches Land mit Mühle, Hof und Birken. Die Flügel drehen je nach Wind, die Schafe grasen und wandern. */
+export function Land({ parts, small = false, wind = 10, behind, front: ahead, hop }: { parts: PartSummary[]; small?: boolean; wind?: number; behind?: ReactNode; front?: ReactNode; hop?: number }) {
+  const cold = parts.some((p) => p.weather && p.weather.temp < 12);
   const snow = parts.some((p) => p.weather?.sky === 'snow' && p.weather.rain >= 0.5);
   const gust = Math.max(wind, ...parts.map((p) => p.weather?.gust ?? 10));
   const [back, front, dark] = snow ? ['#e8f0f3', '#ffffff', '#4a6a6c'] : ['#8db598', '#5f9a78', '#1f5648'];
   return (
-    <svg viewBox="0 0 800 90" preserveAspectRatio="xMidYMax slice" className={`-mt-1 block w-full ${small ? 'h-8' : 'aspect-[800/90] min-h-11'}`} aria-hidden="true" style={{ '--turn': `${Math.max(3, 420 / gust)}s` } as CSSProperties}>
+    <svg viewBox="0 0 800 90" preserveAspectRatio="xMidYMax slice" className={`land -mt-1 block w-full ${small ? 'h-8' : 'aspect-[800/90] min-h-11'}`} aria-hidden="true" style={{ '--turn': `${Math.max(3, 420 / gust)}s` } as CSSProperties}>
       <path d="M0 60c140-9 300-3 420-7s260-2 380 5v32H0z" fill={back} />
+      {behind}
       <g transform="translate(200 0)">
         <path d="M121 72l4-30h14l4 30z" fill={dark} /><path d="M123 42a9 9 0 0 1 18 0z" fill="#a4432f" />
         <g className="sails" stroke="#f4f7f7" strokeWidth="3" strokeLinecap="round"><path d="M132 40V12M132 40v28M132 40h28M132 40h-28" /><path d="M136 14v18M128 66V48M158 44h-18M106 36h18" strokeWidth="5" opacity=".75" /></g>
         <circle cx="132" cy="40" r="3" fill={dark} />
       </g>
       <g fill={dark}><circle cx="470" cy="50" r="13" /><circle cx="484" cy="55" r="9" /><rect x="468" y="58" width="4" height="16" /></g>
+      {cold && <g fill="#fff">{[0, 1, 2].map((i) => <circle key={i} className="smoke" style={{ animationDelay: `${-i * 2}s` }} cx="540" cy="40" r="3.5" />)}</g>}
+      <path d="M537 42h6v12h-6z" fill="#7e3325" />
       <g><path d="M505 72V56h44v16z" fill="#f4f0ea" /><path d="M499 57l28-17 28 17z" fill="#a4432f" /><rect x="522" y="61" width="8" height="11" fill={dark} /></g>
       <g fill={dark}><ellipse cx="60" cy="48" rx="9" ry="17" /><rect x="58" y="56" width="4" height="18" /><ellipse cx="84" cy="54" rx="7" ry="13" /><rect x="82" y="60" width="4" height="14" /><circle cx="705" cy="50" r="14" /><rect x="703" y="58" width="4" height="16" /></g>
       <path d="M0 72c160-8 330 2 480-2s230-4 320 1v19H0z" fill={front} />
-      {[[392, 72], [410, 75], [610, 72]].map(([x, y]) => (
-        <g key={x} transform={`translate(${x} ${y})`}><ellipse rx="8" ry="5" fill={snow ? '#cfdbdf' : '#fff'} /><circle cx="8" cy="-2" r="3" fill="#2b3d3f" /><path d="M-4 4v5M4 4v5" stroke="#2b3d3f" strokeWidth="1.6" /></g>
+      {SHEEP.map(([x, y, far, round], i) => (
+        <g key={x} transform={`translate(${x} ${y})`}>
+          <g className={hop === i ? 'hop' : undefined}>
+            <g className="wander" style={{ '--far': `${far}px`, '--dir': Math.sign(far), animationDuration: `${round}s` } as CSSProperties}>
+              <path d="M-4 4v5M4 4v5" stroke="#2b3d3f" strokeWidth="1.6" /><ellipse rx="8" ry="5" fill={snow ? '#cfdbdf' : '#fff'} />
+              <circle className="graze" style={{ animationDuration: `${7 + i * 2.3}s` }} cx="8" cy="-2" r="3" fill="#2b3d3f" />
+            </g>
+          </g>
+        </g>
       ))}
+      {ahead}
     </svg>
   );
 }
@@ -68,7 +83,7 @@ export function NowRider() {
   const third = m < 720 ? (m - 480) / 240 : m < 840 ? 1 + (m - 720) / 120 : 2 + (m - 840) / 240;
   return (
     <svg viewBox="0 0 52 34" role="img" aria-label={`Jetzt: ${now.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })} Uhr`}
-      className="absolute bottom-0.5 h-7 w-[43px]" style={{ left: `calc(${(third / 3) * 100}% - ${(third / 3) * 43}px)` }}>
+      className="rider absolute bottom-0.5 h-7 w-[43px]" style={{ left: `calc(${(third / 3) * 100}% - ${(third / 3) * 43}px)` }}>
       <g fill="none" stroke="#12343b" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
         <circle cx="10" cy="27" r="5.5" /><circle cx="44" cy="28" r="4.5" /><path d="M10 27l6-9h9l3 9h16M16 18l5 9h7M14 16h5M25 18l1-4h4" />
       </g>

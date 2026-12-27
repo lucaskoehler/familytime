@@ -1,14 +1,17 @@
 import { ChevronRight, CloudOff } from 'lucide-react';
 import type { DayPlan } from '../../../shared/types.ts';
 import { dayName, deg, PART_LABEL } from '../format.ts';
+import { groundLife, SkyLife, useLife } from './Life.tsx';
 import { Land, NowRider, skyGradient, SkyPiece } from './Sky.tsx';
 
 /** Tagesansicht: der Himmel des Tages in drei Teilen */
 export function DaySummary({ day }: { day: DayPlan }) {
+  const life = useLife(day.parts);
   return (
-    <section aria-label="Der Tag auf einen Blick" className="overflow-hidden rounded-3xl" style={{ background: skyGradient(day.parts) }}>
-      <h2 className="px-4 pt-3.5 text-lg leading-tight font-semibold">{day.headline}</h2>
-      <div className="mt-2.5 grid grid-cols-3">
+    <section aria-label="Der Tag auf einen Blick" className="relative overflow-hidden rounded-3xl" style={{ background: skyGradient(day.parts) }}>
+      <SkyLife event={life} />
+      <h2 className="relative px-4 pt-3.5 text-lg leading-tight font-semibold">{day.headline}</h2>
+      <div className="relative mt-2.5 grid grid-cols-3">
         {day.parts.map((p) => (
           <div key={p.key} className="pr-1 pl-4">
             <h3 className="text-sm">{PART_LABEL[p.key]}</h3>
@@ -21,7 +24,7 @@ export function DaySummary({ day }: { day: DayPlan }) {
           </div>
         ))}
       </div>
-      <div className="relative"><Land parts={day.parts} />{day.isToday && <NowRider />}</div>
+      <div className="relative"><Land parts={day.parts} {...groundLife(life)} />{day.isToday && <NowRider />}</div>
     </section>
   );
 }

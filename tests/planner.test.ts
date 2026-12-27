@@ -3,7 +3,7 @@ import type { Activity, CalEvent, HourWeather } from '../shared/types.ts';
 import { eventsFromIcs, toIcs } from '../server/calendar.ts';
 import { highlights, freeRanges, headline, planDay, visit } from '../server/planner.ts';
 import { kidScore, minAge, settingOf } from '../server/sources/classify.ts';
-import { isRegular, openings, spread } from '../server/sources/destinationOne.ts';
+import { isRegular, mergeSame, openings, spread } from '../server/sources/destinationOne.ts';
 import { dropDoubles } from '../server/sources/index.ts';
 import { findDates, fromPost } from '../server/sources/waslosin.ts';
 import { hoursOn } from '../server/sources/ownPlaces.ts';
@@ -78,6 +78,19 @@ describe('Tagesplan', () => {
       act('Wochenmarkt', { regular: true, ...on(480, 780) }), act('Fest', on(600, 1080)),
     ] });
     expect(ideas(d)).toEqual(['Fest', 'Theater', 'Unklar', 'Wochenmarkt', 'Bad', 'Spielplatz']);
+  });
+  it('fasst doppelt eingetragene Veranstaltungen zusammen, auch mit falschem Ort', () => {
+    const day = (o: object) => ({ occurrences: { '2026-12-28': [{ start: 600, end: 1080, fixed: false, ...o }] } });
+    const camp = { title: 'Weihnachtsmarkt im Ferienpark', url: 'http://park.example/de/markt' };
+    const wrong = act('w', { ...camp, city: 'Lingen (Ems)', ...day({ timeUnknown: 'time' }) });
+    const right = act('r', { ...camp, url: 'https://www.park.example/de/markt/', city: 'Haren (Ems)', ...day({ start: 900, end: 1320 }) });
+    const [one, ...rest] = mergeSame([wrong, right]);
+    expect(rest).toEqual([]);
+    expect(one).toMatchObject({ city: 'Haren (Ems)', occurrences: { '2026-12-28': [{ start: 900 }] } });
+    expect(one.occurrences['2026-12-28']).toHaveLength(1);
+    // Gleicher Name in zwei Orten ohne gemeinsame Seite bleibt getrennt, ebenso kurze Allerweltsnamen
+    expect(mergeSame([act('a', { title: 'Weihnachtsmarkt am Rathaus', city: 'A', ...day({}) }), act('b', { title: 'Weihnachtsmarkt am Rathaus', city: 'B', ...day({}) })])).toHaveLength(2);
+    expect(mergeSame([act('a', { title: 'Flohmarkt', url: 'https://x.example/termine', city: 'A', ...day({}) }), act('b', { title: 'Flohmarkt', url: 'https://x.example/termine', city: 'B', ...day({}) })])).toHaveLength(2);
   });
   it('trennt Alltag von Besonderem', () => {
     const t = (start: string, end: string, o = {}) => ({ weekdays: [], start: `${start}T10:00:00+01:00`, end: `${end}T18:00:00+01:00`, ...o });

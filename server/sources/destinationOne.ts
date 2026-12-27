@@ -159,20 +159,33 @@ const offset = (date: string) => {
   return `+0${h}:00`;
 };
 
-/** Gleicher Titel am gleichen Ort unter zwei Nummern (z. B. zwei Vorstellungen): zusammenlegen */
-function mergeSame(list: Activity[]): Activity[] {
-  const seen = new Map<string, Activity>();
-  for (const a of list) {
-    const key = `${a.title.toLowerCase()}|${a.city}`;
-    const other = seen.get(key);
-    if (!other) { seen.set(key, a); continue; }
+const page = (a: Activity) => a.url?.toLowerCase().replace(/^https?:\/\/(www\.)?|[/#?]+$/g, '');
+const vague = (a: Activity) => Object.values(a.occurrences).flat().filter((o) => o.timeUnknown === 'time').length;
+
+/**
+ * Dieselbe Veranstaltung an zwei Orten eingetragen, meist weil beim zweiten Mal der Ort nicht stimmt:
+ * gleicher längerer Titel, dieselbe Unterseite im Netz und ein gemeinsamer Tag.
+ */
+const sameTwice = (a: Activity, b: Activity) => a.title.length >= 18 && !!page(a)?.includes('/') && page(a) === page(b)
+  && Object.keys(a.occurrences).some((d) => b.occurrences[d]);
+
+/** Mehrfach eingetragene Termine zusammenlegen. Ort und Angaben kommen vom Eintrag mit den genaueren Uhrzeiten. */
+export function mergeSame(list: Activity[]): Activity[] {
+  const seen = new Map<string, Activity[]>();
+  for (const a of [...list].sort((x, y) => vague(x) - vague(y))) {
+    const key = a.title.toLowerCase().trim();
+    const known = seen.get(key) ?? [];
+    seen.set(key, known);
+    const other = known.find((b) => b.city === a.city || sameTwice(a, b));
+    if (!other) { known.push(a); continue; }
     if (!a.regular) delete other.regular;
     for (const [d, o] of Object.entries(a.occurrences)) {
       const have = (other.occurrences[d] ??= []);
-      have.push(...o.filter((x) => !have.some((y) => y.start === x.start)));
+      // „Uhrzeit offen“ sagt nichts Neues, wenn es schon eine Uhrzeit gibt
+      have.push(...o.filter((x) => !have.some((y) => y.start === x.start) && !(x.timeUnknown === 'time' && have.length)));
     }
   }
-  return [...seen.values()];
+  return [...seen.values()].flat();
 }
 
 /** Welche Ausflugsziele für kleine Kinder taugen */

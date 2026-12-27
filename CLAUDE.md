@@ -12,7 +12,7 @@ Selbstgehostete Familien-App für Lucas' Homelab: Tageskalender mit Wetter und k
 - Umschalter Tag/Wochenende, am Wochenende Samstag und Sonntag **immer nebeneinander**, auch am Handy. Pfeile, nie in die Vergangenheit.
 - Vorschläge müssen kindgeeignet sein **und** zum Wetter passen. Umkreis einstellbar (Standard 30 km).
 - Seit 0.2.0: Platz sparen. „Heute“ steht neben den Pfeilen und nur, wenn man weggeblättert hat. Die Wetterkarte bleibt niedrig. Ideen zeigen drinnen/draußen nur als farbiges Icon (blau, grün, gelb für beides), die Wetterbegründung steht in der Detailansicht.
-- Gestaltung seit 0.3.0: Die Landschaft ist das eine Besondere (Himmel je Tagesdrittel, Mühle dreht nach Wind, Lastenrad fährt mit der Uhrzeit). Alles andere bleibt ruhig: eine Schrift, Ideen als Liste auf einem Blatt statt Einzelkarten, feste Termine dunkel, alles linksbündig an denselben Spalten.
+- Gestaltung seit 0.3.0: Die Landschaft ist das eine Besondere (Himmel je Tagesdrittel, Mühle dreht nach Wind, Lastenrad fährt mit der Uhrzeit, Schafe wandern; seit 0.8.0 zufällige Ereignisse je nach Wetter in `Life.tsx`, immer nur eins zur Zeit und hinter der Schrift). Alles andere bleibt ruhig: eine Schrift, Ideen als Liste auf einem Blatt statt Einzelkarten, feste Termine dunkel, alles linksbündig an denselben Spalten.
 - Beim Laden zeigt `Loading.tsx` Platzhalter im Aufbau der echten Ansicht. Ändert sich der Aufbau, dort mitziehen.
 - Info-Seite (`InfoView.tsx`) nennt alle Quellen. Bei neuen Quellen dort ergänzen.
 - Leicht erweiterbar.

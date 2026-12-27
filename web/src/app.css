@@ -33,12 +33,45 @@ h1, h2, h3 { text-wrap: balance; }
 .drop { animation: fall 0.9s linear infinite; }
 .flake { animation: flake 3.4s linear infinite; }
 .sails { transform-box: view-box; transform-origin: 132px 40px; animation: sails var(--turn, 24s) linear infinite; }
+/* Leben in der Landschaft (Life.tsx). Nur transform und opacity, damit es den Akku schont. */
+@keyframes wander {
+  0%, 14% { transform: translateX(0) scaleX(var(--dir)); }
+  30%, 54% { transform: translateX(var(--far)) scaleX(var(--dir)); }
+  54.01% { transform: translateX(var(--far)) scaleX(calc(var(--dir) * -1)); }
+  70%, 94% { transform: translateX(0) scaleX(calc(var(--dir) * -1)); }
+  94.01%, 100% { transform: translateX(0) scaleX(var(--dir)); }
+}
+@keyframes graze { 0%, 24%, 78%, 100% { transform: none; } 32%, 48%, 56%, 70% { transform: translate(1.5px, 7px); } 52% { transform: translate(1.5px, 5px); } }
+@keyframes hop { 0%, 30%, 60%, 100% { transform: none; } 15%, 45% { transform: translateY(-14px); } }
+@keyframes smoke { 0% { transform: none; opacity: 0; } 15% { opacity: 0.75; } 100% { transform: translate(26px, -34px) scale(2.2); opacity: 0; } }
+@keyframes fly { from { transform: translateX(-32%); } to { transform: translateX(104%); } }
+@keyframes sway { 50% { transform: translateY(-9px); } }
+@keyframes rise { from { transform: translateY(14px); } to { transform: translateY(-34px); } }
+@keyframes wing { from { transform: scaleY(1.1); } to { transform: scaleY(-0.5); } }
+@keyframes leaf { to { transform: translateY(0) rotate(360deg); } 50% { transform: translateY(12px) rotate(160deg); } }
+@keyframes cross { from { transform: translateX(-30px); } to { transform: translateX(880px); } }
+@keyframes hops { 0%, 100% { transform: none; } 50% { transform: translateY(-11px) rotate(-8deg); } }
+@keyframes rumble { 50% { transform: translateY(-0.8px); } }
+.wander { animation: wander linear infinite; }
+.graze { animation: graze ease-in-out infinite; }
+.hop { animation: hop 1.8s ease-in-out; }
+.smoke { transform-box: fill-box; transform-origin: center; opacity: 0; animation: smoke 6s linear infinite; }
+.fly { animation: fly linear both; }
+.sway { animation: sway 5s ease-in-out infinite; }
+.rise { animation: rise var(--seconds) ease-in-out both; }
+.wing { animation: wing 0.36s ease-in-out infinite alternate; }
+.leaf { animation: leaf 1.9s ease-in-out infinite; }
+.cross { animation: cross linear both; }
+.hops { animation: hops 0.62s ease-out infinite; }
+.rumble { animation: rumble 0.3s linear infinite; }
+.rider { animation: rumble 0.9s ease-in-out infinite; }
+
 /* Laden: erst nach einem Moment einblenden, sonst blitzt es bei schnellen Antworten */
 @keyframes appear { from { opacity: 0; } }
 .loading { animation: appear 0.25s 0.15s both; }
 .loading .skeleton { --surface-tertiary: rgb(255 255 255 / 0.6); }
 .loading li .skeleton { background: var(--default); }
-@media (prefers-reduced-motion: reduce) { .drop, .flake, .sails, .loading, .loading .skeleton::after { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .drop, .flake, .land *, .rider, .loading, .loading .skeleton::after { animation: none; } }
 
 /* Umschalter: Spur mit einer hellen Marke darin */
 .toggle-button-group { padding: 3px; border-radius: 999px; background: var(--default); }

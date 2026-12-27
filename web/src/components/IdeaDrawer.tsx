@@ -33,7 +33,7 @@ export function IdeaDrawer({ idea, onClose, onHide }: { idea: Suggestion | null;
                     {when(s).replace(/^offen/, 'Geöffnet')}
                     {!s.fixed && s.timeUnknown !== 'time' && <span className="block text-sm text-muted">Passt bei euch {span(s.start, s.end)}</span>}
                   </Row>
-                  <Row icon={<MapPin size={20} aria-hidden />}>{[s.place, s.street, s.city].filter(Boolean).join(', ')}</Row>
+                  <Row icon={<MapPin size={20} aria-hidden />}>{[...new Set([s.place, s.street, s.city])].filter(Boolean).join(', ')}</Row>
                   {s.km >= 2 && <Row icon={<Car size={20} aria-hidden />}>Etwa {s.minutes} Minuten Fahrt ({s.km} km Luftlinie)</Row>}
                   {s.price && <Row icon={<Euro size={20} aria-hidden />}>{s.price}</Row>}
                   {s.hints.map((h) => <Row key={h} icon={<Info size={20} aria-hidden />}>{h}</Row>)}

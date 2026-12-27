@@ -11,6 +11,8 @@ export interface PlanInput {
   home: Settings['home'];
   weatherHome: HourWeather[] | undefined;
   weatherAt: (a: Activity) => HourWeather[] | undefined;
+  /** Ziele, die in derselben Ansicht schon an einem anderen Tag stehen: nach hinten */
+  shown?: Set<string>;
 }
 
 const MIN_GAP = 45;
@@ -84,7 +86,7 @@ export function planDay(p: PlanInput): DayPlan {
         if (w.fit === 'schlecht') continue;
         const { occurrences: _o, kidScore, ...rest } = a;
         const score = (a.kind === 'termin' ? 22 : 0) + kidScore + (o.fixed ? 6 : 0) + (w.fit === 'gut' ? (a.setting === 'indoor' && !indoorDay(p.weatherHome, slot) ? 6 : 18) : 0)
-          - dist * (slot.part === 'noon' ? 0.9 : 0.5) - (o.timeUnknown === 'time' ? 6 : 0) + (a.kind === 'ort' ? shuffle(a.id, p.date) * 10 : 0);
+          - dist * (slot.part === 'noon' ? 0.9 : 0.5) - (o.timeUnknown === 'time' ? 6 : 0) + (a.kind === 'ort' ? shuffle(a.id, p.date) * 10 : 0) - (a.kind === 'ort' && p.shown?.has(a.id) ? 25 : 0);
         candidates.push({
           a, score, slot: `${slot.from}`,
           s: { ...rest, km: Math.round(dist), minutes: drive, start: v.from, end: v.to, open: [o.start, o.end], fixed: o.fixed, timeUnknown: o.timeUnknown, part: slot.part, ...w,
@@ -99,7 +101,7 @@ export function planDay(p: PlanInput): DayPlan {
   const used = new Set<string>();
   const perSlot = new Map<string, Suggestion[]>();
   const perKind = new Map<string, number>();
-  const minScore = 20;
+  const minScore = 12;
   for (const c of candidates) {
     const list = perSlot.get(c.slot) ?? [];
     const kind = c.a.kind === 'ort' ? `${c.a.category}-${c.a.setting}` : `t-${c.a.category}`;

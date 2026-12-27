@@ -76,6 +76,14 @@ describe('Tagesplan', () => {
     expect(d.parts[0].plan.type).toBe('over');
     expect(plan({ now: { date: '2027-01-09', min: 22 * 60 } })).toMatchObject({ over: true, segments: [] });
   });
+  it('zeigt am Wochenende lieber andere Ziele als am Vortag', () => {
+    const ort = (id: string, kidScore: number) => act(id, { kind: 'ort', setting: 'indoor', category: 'spielen', kidScore });
+    const activities = [ort('A', 40), ort('B', 36), ort('C', 32), ort('D', 32)];
+    const first = plan({ activities }), shown = new Set(['A', 'B']);
+    const top = (d: ReturnType<typeof plan>) => d.segments.flatMap((x) => (x.type === 'free' ? x.suggestions.map((s) => s.title) : [])).sort();
+    expect(top(first)).toContain('A');
+    expect(top(plan({ activities, shown }))).toEqual(['C', 'D']);
+  });
   it('fasst das Wetter in einem Satz zusammen', () => {
     const w = (rain: number) => ({ sky: 'rain' as const, temp: 5, feels: 3, rain, prob: rain ? 80 : 5, gust: 20, label: '' });
     const p = (key: 'morning' | 'noon' | 'afternoon', rain: number) => ({ key, from: 0, to: 0, weather: w(rain), plan: { type: 'free' as const, text: '' } });

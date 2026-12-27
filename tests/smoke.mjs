@@ -25,10 +25,11 @@ await nav('Nächster Tag').click();
 await page.getByRole('heading', { name: 'Morgen' }).waitFor();
 await nav('Nächster Tag').click();
 await nav('Heute').click();
+await nav('Heute').waitFor({ state: 'detached' });
 await page.getByRole('heading', { name: 'Heute' }).waitFor();
 
 await page.getByRole('button', { name: /Zappelarena/ }).first().click();
-await page.getByRole('dialog').getByText(/Geöffnet 1\d–1\d Uhr/).waitFor();
+await page.getByRole('dialog').getByText(/Geöffnet 1\d–1\d\sUhr/).waitFor();
 await page.getByRole('button', { name: 'Nicht mehr vorschlagen' }).click();
 await page.getByRole('dialog').waitFor({ state: 'detached' });
 await page.waitForFunction(() => !document.body.innerText.includes('Zappelarena'));
@@ -38,9 +39,12 @@ await page.getByRole('heading', { name: 'Dieses Wochenende' }).waitFor();
 assert(await nav('Vorheriges Wochenende').isDisabled());
 await nav('Nächstes Wochenende').click();
 await page.getByText('Kindergeburtstag Mia').waitFor();
-const [sat, sun] = await Promise.all(['Samstag', 'Sonntag'].map((n) => page.getByRole('region', { name: n }).boundingBox()));
+const [sat, sun] = await Promise.all(['Samstag', 'Sonntag'].map((n) => page.getByRole('region', { name: n, exact: true }).boundingBox()));
 assert(sat.y === sun.y && sun.x >= sat.x + sat.width, 'Samstag und Sonntag stehen nebeneinander');
 assert.equal(await width(), 390);
+await nav('Sonntag öffnen').click();
+await page.getByRole('heading', { name: 'Sonntag', exact: true }).waitFor();
+await page.getByText('3. Januar').waitFor();
 
 await page.getByRole('button', { name: 'Einstellungen' }).click();
 const slider = page.getByRole('slider');

@@ -50,15 +50,20 @@ app.get<{ Querystring: { from: string; days: number } }>('/api/plan', {
     weather = await forecasts([homeCell, ...relevant.map((a) => cell(a.lat, a.lon))]);
   } catch { /* Statusanzeige übernimmt */ }
 
+  const shown = new Set<string>();
   reply.header('cache-control', 'no-store');
   return {
     today: n.date, place: s.home.name, radiusKm: s.radiusKm,
     status: { calendar: cal.state, calendarMessage: cal.message, weather: weather?.state ?? 'error', activities: act.state },
-    days: dates.map((date) => planDay({
-      date, now: n, events: cal.days[date] ?? [], activities: relevant, home: s.home,
-      weatherHome: weather?.data.get(homeCell)?.[date],
-      weatherAt: (a) => weather?.data.get(cell(a.lat, a.lon))?.[date],
-    })),
+    days: dates.map((date) => {
+      const day = planDay({
+        date, now: n, events: cal.days[date] ?? [], activities: relevant, home: s.home, shown,
+        weatherHome: weather?.data.get(homeCell)?.[date],
+        weatherAt: (a) => weather?.data.get(cell(a.lat, a.lon))?.[date],
+      });
+      for (const seg of day.segments) if (seg.type === 'free') seg.suggestions.forEach((x) => shown.add(x.id));
+      return day;
+    }),
   };
 });
 

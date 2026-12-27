@@ -1,5 +1,3 @@
-import { Button } from '@heroui/react';
-import { CalendarHeart, Settings } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { MODULES } from './modules/index.ts';
 import { InfoView } from './settings/InfoView.tsx';
@@ -22,10 +20,6 @@ export function App() {
   const View = mod.view;
   return (
     <div className={`mx-auto max-w-3xl px-4 pt-[max(0.75rem,env(safe-area-inset-top))] ${MODULES.length > 1 ? 'pb-28' : 'pb-[max(2rem,env(safe-area-inset-bottom))]'}`}>
-      <header className="mb-3 flex items-center justify-between">
-        <h1 className="flex items-center gap-2 text-lg font-semibold"><CalendarHeart size={22} className="text-accent" aria-hidden />Familytime</h1>
-        <Button variant="ghost" isIconOnly aria-label="Einstellungen" onPress={() => { location.hash = 'einstellungen'; }}><Settings size={22} aria-hidden /></Button>
-      </header>
       <View />
       {MODULES.length > 1 && (
         <nav className="fixed inset-x-0 bottom-0 flex justify-center gap-2 bg-surface px-4 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))]">

@@ -114,7 +114,7 @@ export function rate(hours: HourWeather[], setting: Setting, need?: 'summer'): {
   if (setting === 'indoor') {
     if (ice) return { fit: 'geht', reason: 'Drinnen, aber glatte Straßen möglich' };
     if (rain >= 0.5 || prob >= 60) return { fit: 'gut', reason: 'Drinnen, passt zum Regen' };
-    if (cold < 5) return { fit: 'gut', reason: `Drinnen, draußen gefühlt ${deg(cold)}` };
+    if (cold < 5) return { fit: 'gut', reason: `Drinnen, gut bei Kälte (gefühlt ${deg(cold)})` };
     if (warm > 28) return { fit: 'gut', reason: 'Drinnen, raus aus der Hitze' };
     if (warm >= 15) return { fit: 'geht', reason: 'Drinnen, eigentlich zu schönes Wetter' };
     return { fit: 'gut', reason: 'Drinnen, bei jedem Wetter' };

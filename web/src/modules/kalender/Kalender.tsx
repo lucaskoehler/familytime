@@ -1,12 +1,12 @@
 import { Alert, Button, Skeleton, ToggleButton, ToggleButtonGroup } from '@heroui/react';
-import { CalendarDays, ChevronLeft, ChevronRight, Info } from 'lucide-react';
+import { CalendarDays, ChevronLeft, ChevronRight, Info, Settings } from 'lucide-react';
 import { useState } from 'react';
 import type { DayPlan, PlanResponse, Suggestion } from '../../../../shared/types.ts';
 import { api, forgetPlans, type SettingsResponse, usePlan } from '../../api.ts';
-import { DayStrip, DaySummary } from '../../components/DaySummary.tsx';
+import { DayHead, DaySummary } from '../../components/DaySummary.tsx';
 import { IdeaDrawer } from '../../components/IdeaDrawer.tsx';
-import { IdeaCard, Timeline } from '../../components/Timeline.tsx';
-import { addDays, dayLong, dayName, dayShort, saturday, todayLocal } from '../../format.ts';
+import { IdeaList, Timeline, WeekendGrid } from '../../components/Timeline.tsx';
+import { addDays, dayLong, dayName, saturday, todayLocal } from '../../format.ts';
 
 type View = 'day' | 'weekend';
 const stored = (): View => { try { return localStorage.getItem('familytime.view') === 'weekend' ? 'weekend' : 'day'; } catch { return 'day'; } };
@@ -46,26 +46,30 @@ export function Kalender() {
   const title = view === 'day'
     ? (date === today ? 'Heute' : date === addDays(today, 1) ? 'Morgen' : dayName(date))
     : (from === first ? 'Dieses Wochenende' : 'Wochenende');
-  const sub = view === 'day' ? `${date === today || date === addDays(today, 1) ? `${dayName(date)}, ` : ''}${dayLong(date)}` : `${dayShort(from)} bis ${dayShort(addDays(from, 1))}`;
+  const holiday = view === 'day' && plan?.days[0].holiday;
+  const sub = view === 'day'
+    ? `${date === today || date === addDays(today, 1) ? `${dayName(date)}, ` : ''}${dayLong(date)}${holiday ? `, ${holiday}` : ''}`
+    : `${from.slice(5, 7) === addDays(from, 1).slice(5, 7) ? `${Number(from.slice(8))}.` : dayLong(from)} bis ${dayLong(addDays(from, 1))}`;
 
   return (
     <main>
-      <div className="flex gap-2">
-      <ToggleButtonGroup fullWidth className="flex-1" disallowEmptySelection selectionMode="single" aria-label="Ansicht" selectedKeys={[view]} onSelectionChange={(k) => { const v = [...k][0]; if (v) switchTo(v as View); }}>
-        <ToggleButton id="day">Tag</ToggleButton>
-        <ToggleButton id="weekend">Wochenende</ToggleButton>
-      </ToggleButtonGroup>
-      <Button variant="secondary" isDisabled={from <= first} onPress={() => { setDate(today); scrollTo({ top: 0 }); }}>Heute</Button>
+      <div className="flex items-center gap-2">
+        <ToggleButtonGroup fullWidth size="lg" className="flex-1" disallowEmptySelection selectionMode="single" aria-label="Ansicht" selectedKeys={[view]} onSelectionChange={(k) => { const v = [...k][0]; if (v) switchTo(v as View); }}>
+          <ToggleButton id="day">Tag</ToggleButton>
+          <ToggleButton id="weekend">Wochenende</ToggleButton>
+        </ToggleButtonGroup>
+        <Button size="lg" variant="ghost" isIconOnly aria-label="Einstellungen" className="-mr-2" onPress={() => { location.hash = 'einstellungen'; }}><Settings size={22} aria-hidden /></Button>
       </div>
 
-      <div className="my-3 flex items-center justify-between">
-        <Button variant="secondary" isIconOnly aria-label={view === 'day' ? 'Vorheriger Tag' : 'Vorheriges Wochenende'} isDisabled={from <= first} onPress={() => go(-step)}><ChevronLeft size={22} aria-hidden /></Button>
-        <div className="text-center" aria-live="polite">
-          <h2 className="text-lg leading-tight font-semibold">{title}</h2>
-          <p className="text-sm text-muted">{sub}</p>
+      <header className="mt-4 mb-3 flex items-center gap-1.5">
+        <div className="min-w-0 flex-1" aria-live="polite">
+          <h1 className="text-[1.75rem] leading-none font-semibold tracking-[-0.015em]">{title}</h1>
+          <p className="mt-1.5 text-sm leading-tight text-muted">{sub}</p>
         </div>
-        <Button variant="secondary" isIconOnly aria-label={view === 'day' ? 'Nächster Tag' : 'Nächstes Wochenende'} onPress={() => go(step)}><ChevronRight size={22} aria-hidden /></Button>
-      </div>
+        {from > first && <Button size="lg" variant="ghost" className="px-3" onPress={() => { setDate(today); scrollTo({ top: 0 }); }}>Heute</Button>}
+        <Button size="lg" variant="secondary" isIconOnly aria-label={view === 'day' ? 'Vorheriger Tag' : 'Vorheriges Wochenende'} isDisabled={from <= first} onPress={() => go(-step)}><ChevronLeft size={22} aria-hidden /></Button>
+        <Button size="lg" variant="secondary" isIconOnly aria-label={view === 'day' ? 'Nächster Tag' : 'Nächstes Wochenende'} onPress={() => go(step)}><ChevronRight size={22} aria-hidden /></Button>
+      </header>
 
       {error && (
         <Alert status="danger" className="mb-4">
@@ -75,20 +79,15 @@ export function Kalender() {
       )}
       {!plan && !error && <Loading weekend={view === 'weekend'} />}
       {plan && <Notices plan={plan} />}
-      {plan && view === 'day' && <Day day={plan.days[0]} onOpen={setIdea} onTomorrow={() => go(1)} />}
+      {plan && view === 'day' && <Day key={plan.days[0].date} day={plan.days[0]} onOpen={setIdea} onTomorrow={() => go(1)} />}
       {plan && view === 'weekend' && (
-        <div className="grid grid-cols-2 gap-3 sm:gap-5">
-          {plan.days.map((d) => (
-            <section key={d.date} aria-label={dayName(d.date)} className={`min-w-0 space-y-4 ${d.isPast ? 'opacity-55' : ''}`}>
-              <h2 className="text-center font-semibold">{dayName(d.date)}{d.holiday && <span className="block text-sm font-normal text-muted">{d.holiday}</span>}</h2>
-              <DayStrip day={d} />
-              <AllDay day={d} />
-              <Timeline day={d} narrow onOpen={setIdea} />
-            </section>
-          ))}
+        <div className="space-y-5">
+          <div className="grid grid-cols-2 gap-3 sm:gap-5">{plan.days.map((d) => <DayHead key={d.date} day={d} onOpen={() => { switchTo('day'); setDate(d.date); scrollTo({ top: 0 }); }} />)}</div>
+          {plan.days.some((d) => d.allDay.length) && <div className="grid grid-cols-2 gap-3 sm:gap-5">{plan.days.map((d) => <div key={d.date}><AllDay day={d} /></div>)}</div>}
+          <WeekendGrid days={plan.days} onOpen={setIdea} />
         </div>
       )}
-      <a href="#info" className="mx-auto mt-8 flex w-fit items-center gap-1.5 px-3 py-2 text-sm text-muted underline underline-offset-2"><Info size={16} aria-hidden />Woher kommen die Infos?</a>
+      <a href="#info" className="mx-auto mt-6 flex min-h-11 w-fit items-center gap-1.5 px-3 text-sm text-muted underline underline-offset-2"><Info size={16} aria-hidden />Woher kommen die Infos?</a>
       <IdeaDrawer idea={idea} onClose={() => setIdea(null)} onHide={hide} />
     </main>
   );
@@ -104,17 +103,19 @@ function AllDay({ day }: { day: DayPlan }) {
 }
 
 function Day({ day, onOpen, onTomorrow }: { day: DayPlan; onOpen: (s: Suggestion) => void; onTomorrow: () => void }) {
+  const [all, setAll] = useState(false);
+  const more = all ? day.more : day.more.slice(0, 3);
   return (
-    <div className="space-y-6">
-      {day.holiday && <p className="-mt-2 text-center text-sm font-medium">{day.holiday}</p>}
+    <div className="space-y-5">
       <DaySummary day={day} onOpen={onOpen} />
       <AllDay day={day} />
       <Timeline day={day} onOpen={onOpen} />
       {day.over && day.isToday && <Button size="lg" fullWidth onPress={onTomorrow}>Was geht morgen?</Button>}
-      {day.more.length > 0 && (
-        <section className="space-y-2">
-          <h2 className="text-lg font-semibold">Weitere Ideen</h2>
-          <div className="grid gap-2 sm:grid-cols-2">{day.more.map((s) => <IdeaCard key={s.id} s={s} narrow={false} onOpen={onOpen} />)}</div>
+      {more.length > 0 && (
+        <section>
+          <h2 className="mb-1.5 text-sm font-semibold">Geht auch</h2>
+          <IdeaList items={more} onOpen={onOpen} />
+          {more.length < day.more.length && <Button variant="ghost" fullWidth size="lg" onPress={() => setAll(true)}>{day.more.length - more.length} weitere zeigen</Button>}
         </section>
       )}
     </div>

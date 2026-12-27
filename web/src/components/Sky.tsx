@@ -37,12 +37,12 @@ export function SkyPiece({ sky }: { sky: SkyKind }) {
 }
 
 /** Flaches Land mit Mühle, Hof und Birken. Die Flügel drehen je nach Wind. */
-export function Land({ parts }: { parts: PartSummary[] }) {
+export function Land({ parts, small = false }: { parts: PartSummary[]; small?: boolean }) {
   const snow = parts.some((p) => p.weather?.sky === 'snow' && p.weather.rain >= 0.5);
   const gust = Math.max(10, ...parts.map((p) => p.weather?.gust ?? 10));
   const [back, front, dark] = snow ? ['#e8f0f3', '#ffffff', '#4a6a6c'] : ['#8db598', '#5f9a78', '#1f5648'];
   return (
-    <svg viewBox="0 0 800 90" preserveAspectRatio="xMidYMax slice" className="-mt-1 block h-11 w-full" aria-hidden="true" style={{ '--turn': `${Math.max(3, 420 / gust)}s` } as CSSProperties}>
+    <svg viewBox="0 0 800 90" preserveAspectRatio="xMidYMax slice" className={`-mt-1 block w-full ${small ? 'h-8' : 'aspect-[800/90] min-h-11'}`} aria-hidden="true" style={{ '--turn': `${Math.max(3, 420 / gust)}s` } as CSSProperties}>
       <path d="M0 60c140-9 300-3 420-7s260-2 380 5v32H0z" fill={back} />
       <g transform="translate(200 0)">
         <path d="M121 72l4-30h14l4 30z" fill={dark} /><path d="M123 42a9 9 0 0 1 18 0z" fill="#a4432f" />
@@ -56,6 +56,26 @@ export function Land({ parts }: { parts: PartSummary[] }) {
       {[[392, 72], [410, 75], [610, 72]].map(([x, y]) => (
         <g key={x} transform={`translate(${x} ${y})`}><ellipse rx="8" ry="5" fill={snow ? '#cfdbdf' : '#fff'} /><circle cx="8" cy="-2" r="3" fill="#2b3d3f" /><path d="M-4 4v5M4 4v5" stroke="#2b3d3f" strokeWidth="1.6" /></g>
       ))}
+    </svg>
+  );
+}
+
+/** Die Familie auf dem Lastenrad fährt mit der Uhrzeit durch den Tag: links acht Uhr, rechts sechs Uhr abends */
+export function NowRider() {
+  const now = new Date();
+  const m = now.getHours() * 60 + now.getMinutes();
+  if (m < 480 || m >= 1080) return null;
+  const third = m < 720 ? (m - 480) / 240 : m < 840 ? 1 + (m - 720) / 120 : 2 + (m - 840) / 240;
+  return (
+    <svg viewBox="0 0 52 34" role="img" aria-label={`Jetzt: ${now.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })} Uhr`}
+      className="absolute bottom-0.5 h-7 w-[43px]" style={{ left: `calc(${(third / 3) * 100}% - ${(third / 3) * 43}px)` }}>
+      <g fill="none" stroke="#12343b" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+        <circle cx="10" cy="27" r="5.5" /><circle cx="44" cy="28" r="4.5" /><path d="M10 27l6-9h9l3 9h16M16 18l5 9h7M14 16h5M25 18l1-4h4" />
+      </g>
+      <path d="M28 18h16l-3 8H30z" fill="#f8c33e" />
+      <path d="M14 16l2-8 4 1 2 5 5 1" fill="none" stroke="#a4432f" strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round" />
+      <circle cx="18.5" cy="4.5" r="3.4" fill="#12343b" />
+      <circle cx="33.5" cy="14.5" r="2.7" fill="#12343b" /><circle cx="39.5" cy="15.5" r="2.2" fill="#a4432f" />
     </svg>
   );
 }

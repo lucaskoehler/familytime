@@ -7,6 +7,7 @@ Selbstgehostete Familien-App für Lucas' Homelab: Tageskalender mit Wetter und k
 - HeroUI (v3) und Lucide-Icons.
 - Hauptansicht ist der Tag (Konzept seit 0.4.0): oben die Karte mit Vormittag/Mittag/Nachmittag, nur Wetter. Darunter alle Termine, je eine einzeilige dunkle Karte (Titel links, Uhrzeit rechts). Darunter **alle** passenden Aktivitäten in zwei Listen (seit 0.5.0): zuerst Besonderes (einmalig oder nur kurze Zeit), dann was immer wieder geht (Bäder, Hallen, Wochenmarkt, Dauerausstellungen; `isRegular()`). Darin nach Beginn, ohne Uhrzeit am Ende. Spielplätze höchstens drei.
 - „Passend“ heißt: samt Fahrt in einer Lücke im Kalender machbar. Bei gutem Wetter auch Drinnen zeigen, bei schlechtem **nichts für draußen**.
+- Auf der Seite von heute steht zwischen beiden Listen „Demnächst“: bis zu fünf besondere Termine der nächsten 14 Tage (`/api/highlights`), jede Sache einmal.
 - Am Wochenende je Tag Termine und eine Auswahl (`top`, sechs Stück), „Alle zeigen“ öffnet den Tag.
 - Umschalter Tag/Wochenende, am Wochenende Samstag und Sonntag **immer nebeneinander**, auch am Handy. Pfeile, nie in die Vergangenheit.
 - Vorschläge müssen kindgeeignet sein **und** zum Wetter passen. Umkreis einstellbar (Standard 30 km).
@@ -22,7 +23,7 @@ Selbstgehostete Familien-App für Lucas' Homelab: Tageskalender mit Wetter und k
 - `server/planner.ts`: freie Bereiche, Besuchszeit mit Fahrt, Liste und Auswahl des Tages, Satz zum Tag.
 - `server/weather.ts`: Open-Meteo je Rasterzelle, `rate()` mit allen Wetterschwellen.
 - `server/sources/`: Quellen (`ActivitySource`), `classify.ts` = Kindereignung und drinnen/draußen.
-- `server/calendar.ts`: iCloud per CalDAV (tsdav) oder ICS-Link, nur lesend.
+- `server/calendar.ts`: iCloud per CalDAV (tsdav) oder ICS-Link. Schreibt nur neue Termine (`addEvent`, nur iCloud) und nur auf Knopfdruck in der Detailansicht. Bestehende Termine nie ändern oder löschen.
 - `server/store.ts`: `data/settings.json`, Passwort verschlüsselt und nie an die Oberfläche geben.
 - `web/src/modules/`: Bereiche der App.
 

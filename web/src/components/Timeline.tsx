@@ -1,7 +1,8 @@
 import { Button } from '@heroui/react';
 import { House, type LucideIcon, Trees } from 'lucide-react';
+import type { ReactNode } from 'react';
 import type { CalEvent, DayPlan, Suggestion } from '../../../shared/types.ts';
-import { hm, isAnytime, span, when, where } from '../format.ts';
+import { dayShort, dayWeek, hm, isAnytime, span, when, where } from '../format.ts';
 
 type Open = (s: Suggestion) => void;
 
@@ -52,18 +53,26 @@ function Time({ s }: { s: Suggestion }) {
   );
 }
 
-function IdeaRows({ items, narrow = false, onOpen }: { items: Suggestion[]; narrow?: boolean; onOpen: Open }) {
+/** Datumsspalte im Ausblick */
+const DateCol = ({ s }: { s: Suggestion }) => (
+  <time dateTime={s.date} className="w-13 shrink-0">
+    <span className="block leading-snug font-semibold">{dayWeek(s.date)}</span>
+    <span className="block text-sm leading-snug text-muted tabular-nums">{dayShort(s.date)}</span>
+  </time>
+);
+
+export function IdeaRows({ items, narrow = false, ahead = false, onOpen }: { items: Suggestion[]; narrow?: boolean; ahead?: boolean; onOpen: Open }) {
   return (
     <ul className="divide-y divide-separator overflow-hidden rounded-2xl bg-surface">
       {items.map((s) => (
-        <li key={`${s.id}-${s.open[0]}`}>
+        <li key={`${s.id}-${s.date}-${s.open[0]}`}>
           <button type="button" onClick={() => onOpen(s)}
             className={`flex w-full cursor-pointer text-left hover:bg-surface-secondary focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent ${narrow ? 'px-3 py-2.5' : 'min-h-14 items-start gap-3 px-3.5 py-3'}`}>
-            {!narrow && <Time s={s} />}
+            {!narrow && (ahead ? <DateCol s={s} /> : <Time s={s} />)}
             <span className="block min-w-0 flex-1">
               <span lang="de" className={`block leading-snug font-semibold hyphens-auto [overflow-wrap:anywhere] ${narrow ? 'line-clamp-3 text-sm' : 'line-clamp-2'}`}>{s.title}</span>
               <span className="mt-0.5 flex items-end justify-between gap-1 text-sm leading-snug text-muted">
-                <span>{narrow ? <><span className="whitespace-nowrap">{when(s).replace(/^offen /, '')}</span><br />{where(s)}</> : where(s)}</span>
+                <span>{narrow ? <><span className="whitespace-nowrap">{when(s).replace(/^offen /, '')}</span><br />{where(s)}</> : ahead ? `${when(s)}, ${where(s)}` : where(s)}</span>
                 {narrow && <SettingBadge setting={s.setting} small />}
               </span>
             </span>
@@ -91,15 +100,18 @@ const groups = (items: Suggestion[], special: string) => [
 ].filter((g) => g.items.length);
 
 /** Tagesansicht: alles, was geht */
-export function IdeaList({ day, onOpen }: { day: DayPlan; onOpen: Open }) {
-  if (day.over) return day.isToday ? <p className="text-sm text-muted">Für heute ist es zu spät.</p> : null;
-  if (!day.ideas.length) return <NoIdeas />;
-  return groups(day.ideas, day.isToday ? 'Besonderes heute' : 'Besonderes an diesem Tag').map((g) => (
+export function IdeaList({ day, onOpen, ahead }: { day: DayPlan; onOpen: Open; ahead?: ReactNode }) {
+  if (day.over) return <>{day.isToday && <p className="text-sm text-muted">Für heute ist es zu spät.</p>}{ahead}</>;
+  const list = groups(day.ideas, day.isToday ? 'Besonderes heute' : 'Besonderes an diesem Tag');
+  const special = list.filter((g) => g.items[0].special);
+  const rest = list.filter((g) => !g.items[0].special);
+  const show = (g: (typeof list)[number]) => (
     <section key={g.title}>
       <h2 className="mb-1.5 text-sm font-semibold">{g.title}</h2>
       <IdeaRows items={g.items} onOpen={onOpen} />
     </section>
-  ));
+  );
+  return <>{!list.length && <NoIdeas />}{special.map(show)}{ahead}{rest.map(show)}</>;
 }
 
 /** Wochenende: Termine, dann eine Auswahl je Tag. Beide Listen beginnen auf derselben Höhe. */

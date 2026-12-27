@@ -43,6 +43,8 @@ export interface Activity {
 }
 
 export interface Suggestion extends Omit<Activity, 'occurrences' | 'kidScore'> {
+  date: string;
+  score: number;
   km: number;
   minutes: number;
   /** Ab wann es bei euch passt: nach Terminen, Fahrt und Wetter */
@@ -127,7 +129,12 @@ export interface PlanResponse {
   status: { calendar: SourceState; calendarMessage?: string; weather: SourceState; activities: SourceState };
   place: string;
   radiusKm: number;
+  /** Kalender, in die Familytime eintragen kann; leer ohne iCloud-Anmeldung */
+  writable: CalendarInfo[];
 }
+
+/** Aktivität für den Kalender. Zeiten in Minuten seit Mitternacht. */
+export interface NewEvent { calendar: string; id: string; date: string; start: number; end: number; title: string; location?: string; url?: string }
 
 export interface OwnPlace {
   id: string;

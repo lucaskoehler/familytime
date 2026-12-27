@@ -5,10 +5,10 @@ import { fileURLToPath } from 'node:url';
 import fastifyStatic from '@fastify/static';
 import Fastify from 'fastify';
 import { version } from '../package.json';
-import type { PlanResponse, Settings } from '../shared/types.ts';
-import { CalendarError, calendarDays, listCalendars, resetCalendar } from './calendar.ts';
+import type { NewEvent, PlanResponse, Settings, Suggestion } from '../shared/types.ts';
+import { addEvent, CalendarError, calendarDays, listCalendars, resetCalendar, writable } from './calendar.ts';
 import { DEMO, getJson, lastUpdate } from './http.ts';
-import { planDay } from './planner.ts';
+import { highlights, planDay } from './planner.ts';
 import { loadActivities, SOURCES } from './sources/index.ts';
 import { publicSettings, saveSettings, setPassword, settings } from './store.ts';
 import { addDays, now } from './time.ts';
@@ -27,6 +27,31 @@ app.setErrorHandler((e: Error & { statusCode?: number }, _req, reply) => {
 
 app.get('/health', async () => ({ status: 'ok', version }));
 
+/** Weiter voraus ist Regen zu unsicher, um deshalb etwas wegzulassen */
+const SURE_DAYS = 5;
+
+/** Kalender, Aktivitäten und Wetter für die Tage holen */
+async function gather(dates: string[]) {
+  const s = settings();
+  const n = now();
+  const from = dates[0];
+  // Ohne Angaben für Kleinkinder aussuchen
+  const oldest = !s.children.length ? 3 : Math.max(0, ...s.children.map((c) => (Date.parse(`${from}T00:00:00Z`) - Date.parse(`${c}-15T00:00:00Z`)) / 31_557_600_000));
+  const homeCell = cell(s.home.lat, s.home.lon);
+  const [cal, act] = await Promise.all([calendarDays(from, dates.at(-1)!), loadActivities({ settings: s, dates, oldest })]);
+  const relevant = act.items.filter((a) => dates.some((d) => a.occurrences[d]?.length));
+  let weather: Awaited<ReturnType<typeof forecasts>> | null = null;
+  try {
+    weather = await forecasts([homeCell, ...relevant.map((a) => cell(a.lat, a.lon))]);
+  } catch { /* Statusanzeige übernimmt */ }
+  const plan = (date: string, shown?: Set<string>, sure = true) => planDay({
+    date, now: n, events: cal.days[date] ?? [], activities: relevant, home: s.home, shown,
+    weatherHome: weather?.data.get(homeCell)?.[date],
+    weatherAt: (a) => (sure ? weather?.data.get(cell(a.lat, a.lon))?.[date] : undefined),
+  });
+  return { cal, act, weather, plan };
+}
+
 const DATE = { type: 'string', pattern: '^\\d{4}-\\d{2}-\\d{2}$' } as const;
 
 app.get<{ Querystring: { from: string; days: number } }>('/api/plan', {
@@ -39,32 +64,32 @@ app.get<{ Querystring: { from: string; days: number } }>('/api/plan', {
     return reply.code(400).send({ message: 'Dieser Tag liegt außerhalb des Kalenders.' }) as never;
   }
   const dates = Array.from({ length: days }, (_, i) => addDays(from, i));
-  // Ohne Angaben für Kleinkinder aussuchen
-  const oldest = !s.children.length ? 3 : Math.max(0, ...s.children.map((c) => (Date.parse(`${from}T00:00:00Z`) - Date.parse(`${c}-15T00:00:00Z`)) / 31_557_600_000));
-  const homeCell = cell(s.home.lat, s.home.lon);
-
-  const [cal, act] = await Promise.all([calendarDays(from, dates.at(-1)!), loadActivities({ settings: s, dates, oldest })]);
-  const relevant = act.items.filter((a) => dates.some((d) => a.occurrences[d]?.length));
-  let weather: Awaited<ReturnType<typeof forecasts>> | null = null;
-  try {
-    weather = await forecasts([homeCell, ...relevant.map((a) => cell(a.lat, a.lon))]);
-  } catch { /* Statusanzeige übernimmt */ }
+  const { cal, act, weather, plan } = await gather(dates);
 
   const shown = new Set<string>();
   reply.header('cache-control', 'no-store');
   return {
     today: n.date, place: s.home.name, radiusKm: s.radiusKm,
     status: { calendar: cal.state, calendarMessage: cal.message, weather: weather?.state ?? 'error', activities: act.state },
+    writable: writable(),
     days: dates.map((date) => {
-      const day = planDay({
-        date, now: n, events: cal.days[date] ?? [], activities: relevant, home: s.home, shown,
-        weatherHome: weather?.data.get(homeCell)?.[date],
-        weatherAt: (a) => weather?.data.get(cell(a.lat, a.lon))?.[date],
-      });
+      const day = plan(date, shown);
       day.ideas.forEach((x) => { if (x.top) shown.add(x.id); });
       return day;
     }),
   };
+});
+
+/** Ausblick auf die nächsten zwei Wochen, für die Tagesansicht von heute */
+app.get('/api/highlights', async (_req, reply): Promise<Suggestion[]> => {
+  const { date } = now();
+  const dates = Array.from({ length: 15 }, (_, i) => addDays(date, i));
+  const { act, plan } = await gather(dates);
+  const days = dates.slice(1).map((d) => plan(d, undefined, d <= addDays(date, SURE_DAYS)));
+  // Was es heute schon gibt, steht bereits in der Tagesliste
+  const today = new Set(act.items.filter((a) => a.occurrences[date]?.length).map((a) => a.id));
+  reply.header('cache-control', 'no-store');
+  return highlights(days, today);
 });
 
 app.get('/api/settings', async () => ({
@@ -143,6 +168,23 @@ app.post<{ Body: { urls: string[] } }>('/api/calendar/ics', {
   }
   setPassword(null);
   return publicSettings();
+});
+
+app.post<{ Body: NewEvent }>('/api/calendar/events', {
+  schema: {
+    body: {
+      type: 'object', required: ['calendar', 'id', 'date', 'start', 'end', 'title'], additionalProperties: false,
+      properties: {
+        calendar: { type: 'string', maxLength: 500 }, id: { type: 'string', maxLength: 200 }, date: DATE,
+        start: { type: 'integer', minimum: 0, maximum: 1439 }, end: { type: 'integer', minimum: 1, maximum: 1440 },
+        title: { type: 'string', minLength: 1, maxLength: 300 }, location: { type: 'string', maxLength: 300 }, url: { type: 'string', maxLength: 1000, pattern: '^https?://[^\\s]+$' },
+      },
+    },
+  },
+}, async (req) => {
+  if (req.body.end <= req.body.start) throw new CalendarError('Das Ende muss nach dem Beginn liegen.');
+  if (Number.isNaN(Date.parse(req.body.date))) throw new CalendarError('Dieses Datum gibt es nicht.');
+  return addEvent(req.body);
 });
 
 app.delete('/api/calendar', async () => {

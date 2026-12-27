@@ -1,6 +1,6 @@
 import type { Activity, CalEvent, DayPlan, HourWeather, Occurrence, PartKey, PartSummary, Settings, Suggestion } from '../shared/types.ts';
 import { driveMinutes, km } from './geo.ts';
-import { DAY_END, DAY_START, holiday, PARTS } from './time.ts';
+import { DAY_END, DAY_START, holiday, PARTS, weekday } from './time.ts';
 import { hoursIn, partWeather, rate } from './weather.ts';
 
 export interface PlanInput {
@@ -89,7 +89,7 @@ export function planDay(p: PlanInput): DayPlan {
         score: kidScore + (special ? 28 : shuffle(a.id, p.date) * 10) + (best.w.fit === 'gut' ? 10 : 0) - dist * 0.5
           - (a.kind === 'ort' && p.shown?.has(a.id) ? 30 : 0),
         s: {
-          ...rest, km: Math.round(dist), minutes: drive, start: best.v.from, end: best.v.to, open: [o.start, o.end], hours, fixed: o.fixed,
+          ...rest, date: p.date, score: 0, km: Math.round(dist), minutes: drive, start: best.v.from, end: best.v.to, open: [o.start, o.end], hours, fixed: o.fixed,
           timeUnknown: o.timeUnknown, special, top: false, ...best.w, hints: holiday(p.date) && a.kind === 'ort' && !a.own ? [...a.hints, 'Feiertag: offen?'] : a.hints,
         },
       });
@@ -112,6 +112,7 @@ export function planDay(p: PlanInput): DayPlan {
     picked.add(s.id);
     s.top = true;
   }
+  for (const c of kept) c.s.score = c.score;
 
   const parts = PARTS.map((part): PartSummary => ({ ...part, weather: partWeather(hoursIn(p.weatherHome, part.from, part.to)) }));
   return {
@@ -121,6 +122,25 @@ export function planDay(p: PlanInput): DayPlan {
     ideas: kept.map((c, rank) => ({ s: c.s, rank })).sort((a, b) => Number(b.s.special) - Number(a.s.special) || sortTime(a.s) - sortTime(b.s) || a.rank - b.rank).map((x) => x.s),
     headline: isPast ? 'Schon vorbei' : headline(parts, over),
   };
+}
+
+/** Ausblick: das Beste der nächsten Tage, jede Sache einmal, möglichst über Orte und Tage verteilt */
+export function highlights(days: DayPlan[], skip: Set<string>, max = 5): Suggestion[] {
+  const free = (d: string) => [0, 6].includes(weekday(d)) || !!holiday(d);
+  const seen = new Set(skip);
+  const list = days.flatMap((d) => d.ideas).filter((s) => s.special && !seen.has(s.id) && seen.add(s.id))
+    .sort((a, b) => b.score + (free(b.date) ? 8 : 0) - a.score - (free(a.date) ? 8 : 0));
+  const places = new Set<string>();
+  const perDay = new Map<string, number>();
+  const first = list.filter((s) => {
+    const k = `${s.place ?? s.id}|${s.city}`, n = perDay.get(s.date) ?? 0;
+    if (places.has(k) || n >= 2) return false;
+    places.add(k);
+    perDay.set(s.date, n + 1);
+    return true;
+  });
+  return [...first, ...list.filter((s) => !first.includes(s))].slice(0, max)
+    .sort((a, b) => a.date.localeCompare(b.date) || sortTime(a) - sortTime(b));
 }
 
 /** Besonderes zuerst, dann nach Beginn; was keine Uhrzeit hat, kommt ans Ende seiner Gruppe */

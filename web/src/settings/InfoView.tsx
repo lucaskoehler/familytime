@@ -56,7 +56,7 @@ export function InfoView() {
             <Small>Jede Stunde neu, Lizenz CC BY 4.0. {info && stamp(info.updated.weather)}</Small>
           </Source>
           <Source icon={CalendarDays} title="Eure Termine">
-            <p>{s?.calendar.mode === 'icloud' ? 'Direkt aus eurem iCloud-Kalender, mit app-spezifischem Passwort.' : s?.calendar.mode === 'ics' ? 'Aus dem freigegebenen Link eures Kalenders.' : 'Noch kein Kalender verbunden.'} Familytime liest nur mit, und die Termine verlassen euren Server nicht.</p>
+            <p>{s?.calendar.mode === 'icloud' ? 'Direkt aus eurem iCloud-Kalender, mit app-spezifischem Passwort.' : s?.calendar.mode === 'ics' ? 'Aus dem freigegebenen Link eures Kalenders.' : 'Noch kein Kalender verbunden.'} Familytime trägt nur ein, was ihr bei einer Idee selbst speichert. Eure Termine gehen an niemanden weiter.</p>
             <Small>Alle 5 Minuten neu.</Small>
           </Source>
           {places.length > 0 && (

@@ -1,8 +1,9 @@
 import { Button, Drawer } from '@heroui/react';
 import { Car, Clock, CloudSun, Euro, ExternalLink, EyeOff, Info, MapPin } from 'lucide-react';
 import { type ReactNode, useEffect, useState } from 'react';
-import type { Suggestion } from '../../../shared/types.ts';
-import { span, when } from '../format.ts';
+import type { CalendarInfo, Suggestion } from '../../../shared/types.ts';
+import { dayLong, dayName, span, when } from '../format.ts';
+import { SaveEvent } from './SaveEvent.tsx';
 import { SETTING } from './Timeline.tsx';
 
 const Row = ({ icon, children }: { icon: ReactNode; children: ReactNode }) => (
@@ -10,7 +11,7 @@ const Row = ({ icon, children }: { icon: ReactNode; children: ReactNode }) => (
 );
 const link = 'button inline-flex flex-1';
 
-export function IdeaDrawer({ idea, onClose, onHide }: { idea: Suggestion | null; onClose: () => void; onHide: (s: Suggestion) => Promise<void> }) {
+export function IdeaDrawer({ idea, calendars, onClose, onSaved, onHide }: { idea: Suggestion | null; calendars: CalendarInfo[]; onClose: () => void; onSaved: () => void; onHide: (s: Suggestion) => Promise<void> }) {
   // Inhalt stehen lassen, während die Karte nach unten gleitet
   const [shown, setShown] = useState(idea);
   const [error, setError] = useState('');
@@ -30,6 +31,7 @@ export function IdeaDrawer({ idea, onClose, onHide }: { idea: Suggestion | null;
                 <ul className="space-y-3 text-foreground">
                   <Row icon={<Icon size={20} aria-hidden />}>{s.reason}</Row>
                   <Row icon={<Clock size={20} aria-hidden />}>
+                    {dayName(s.date)}, {dayLong(s.date)}<br />
                     {when(s, true).replace(/^offen/, 'Geöffnet')}
                     {!s.fixed && s.timeUnknown !== 'time' && <span className="block text-sm text-muted">Passt bei euch {span(s.start, s.end)}</span>}
                   </Row>
@@ -43,8 +45,9 @@ export function IdeaDrawer({ idea, onClose, onHide }: { idea: Suggestion | null;
                 {error && <p role="alert" className="mt-4 text-sm text-danger">{error}</p>}
               </Drawer.Body>
               <Drawer.Footer className="flex-wrap gap-2">
-                <a className={`${link} button--primary button--lg`} href={`https://maps.apple.com/?daddr=${s.lat},${s.lon}`} target="_blank" rel="noreferrer"><Car size={18} aria-hidden />Route</a>
+                <a className={`${link} button--secondary button--lg`} href={`https://maps.apple.com/?daddr=${s.lat},${s.lon}`} target="_blank" rel="noreferrer"><Car size={18} aria-hidden />Route</a>
                 {s.url && <a className={`${link} button--secondary button--lg`} href={s.url} target="_blank" rel="noreferrer"><ExternalLink size={18} aria-hidden />Webseite</a>}
+                <SaveEvent key={`${s.id}-${s.date}-${s.open[0]}`} idea={s} calendars={calendars} onSaved={onSaved} />
                 <Button variant="ghost" fullWidth onPress={() => void onHide(s).catch((e: Error) => setError(e.message))}><EyeOff size={18} aria-hidden />Nicht mehr vorschlagen</Button>
               </Drawer.Footer>
             </>

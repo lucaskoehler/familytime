@@ -42,7 +42,7 @@ export function CalendarSettings({ calendar: c, onSaved }: { calendar: Settings[
     );
   }
   return (
-    <Section title="Familienkalender" hint="Familytime liest nur mit und ändert nie etwas in eurem Kalender.">
+    <Section title="Familienkalender" hint="Familytime liest mit und trägt nur ein, was ihr selbst speichert. Bestehende Termine bleiben unverändert.">
       <ToggleButtonGroup fullWidth disallowEmptySelection selectionMode="single" aria-label="Verbindungsart" selectedKeys={[way]} onSelectionChange={(k) => { const v = [...k][0]; if (v) { setWay(v as typeof way); setError(''); } }}>
         <ToggleButton id="icloud">Apple-Account</ToggleButton><ToggleButton id="ics">Freigabe-Link</ToggleButton>
       </ToggleButtonGroup>
@@ -55,7 +55,7 @@ export function CalendarSettings({ calendar: c, onSaved }: { calendar: Settings[
           </>
         ) : (
           <>
-            <p className="text-sm text-muted">In der Kalender-App beim Familienkalender auf das Info-Symbol tippen, „Öffentlicher Kalender“ einschalten und den Link hier einfügen. Dafür braucht es kein Passwort, aber jeder mit dem Link kann mitlesen.</p>
+            <p className="text-sm text-muted">In der Kalender-App beim Familienkalender auf das Info-Symbol tippen, „Öffentlicher Kalender“ einschalten und den Link hier einfügen. Dafür braucht es kein Passwort, aber jeder mit dem Link kann mitlesen, und Eintragen geht nicht.</p>
             <TextField fullWidth isRequired value={url} onChange={setUrl}><Label>Link zum Kalender</Label><Input inputMode="url" autoComplete="off" autoCapitalize="none" placeholder="webcal://p01-caldav.icloud.com/…" className="text-base" /></TextField>
           </>
         )}

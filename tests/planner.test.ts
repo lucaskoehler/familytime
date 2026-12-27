@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Activity, CalEvent, HourWeather } from '../shared/types.ts';
-import { eventsFromIcs } from '../server/calendar.ts';
-import { freeRanges, headline, planDay, visit } from '../server/planner.ts';
+import { eventsFromIcs, toIcs } from '../server/calendar.ts';
+import { highlights, freeRanges, headline, planDay, visit } from '../server/planner.ts';
 import { kidScore, minAge, settingOf } from '../server/sources/classify.ts';
 import { isRegular, openings, spread } from '../server/sources/destinationOne.ts';
 import { dropDoubles } from '../server/sources/index.ts';
@@ -227,5 +227,24 @@ describe('Kalender und Zeit', () => {
     expect(holiday('2027-10-31')).toBe('Reformationstag');
     expect(midnight('2027-07-01').toISOString()).toBe('2027-06-30T22:00:00.000Z');
     expect(monday('2026-12-27')).toBe('2026-12-21');
+  });
+});
+
+describe('Ausblick und Eintragen', () => {
+  it('zeigt jede Sache einmal, nach Datum, ohne Alltag und ohne Heutiges', () => {
+    const on = (...d: string[]) => ({ occurrences: Object.fromEntries(d.map((x) => [x, [{ start: 900, end: 960, fixed: true }]])) });
+    const activities = [act('Fest', on('2027-01-10', '2027-01-11')), act('Theater', on('2027-01-09')), act('Heute', on('2027-01-09')), act('Bad', { kind: 'ort', ...on('2027-01-09') })];
+    const days = ['2027-01-09', '2027-01-10', '2027-01-11'].map((date) => plan({ date, activities }));
+    expect(highlights(days, new Set(['Heute'])).map((s) => [s.title, s.date])).toEqual([['Theater', '2027-01-09'], ['Fest', '2027-01-10']]);
+  });
+  it('schreibt Termine, die sich gleich wieder einlesen lassen', () => {
+    const e = { calendar: 'x', id: 'e1', date: '2027-07-03', start: 630, end: 1440, title: 'Fest; mit, Zeichen\\und\nUmbruch '.repeat(4).trim(), location: 'Markt 1, Meppen', url: 'https://example.org/a?b=c' };
+    const { ics, uid } = toIcs(e);
+    expect(ics.split('\r\n').every((l) => Buffer.byteLength(l) <= 75)).toBe(true);
+    expect(ics.match(/BEGIN:VEVENT/g)).toHaveLength(1);
+    const [ev] = eventsFromIcs(ics, '2027-07-01', '2027-07-05', { key: 'k' })['2027-07-03'];
+    expect(ev).toMatchObject({ start: 630, end: 1440, title: e.title, location: e.location, allDay: false });
+    expect(toIcs(e).uid).toBe(uid);
+    expect(toIcs({ ...e, start: 700 }).uid).not.toBe(uid);
   });
 });

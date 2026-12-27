@@ -10,7 +10,7 @@ const WIND = 90;
 const TITLES = ['w-3/5', 'w-4/5', 'w-1/2', 'w-2/3', 'w-3/4'];
 const Bar = ({ className }: { className: string }) => <Skeleton className={`rounded-full ${className}`} />;
 
-function Rows({ count, narrow = false }: { count: number; narrow?: boolean }) {
+export function Rows({ count, narrow = false }: { count: number; narrow?: boolean }) {
   return (
     <div>
       <div className="mb-1.5 flex h-5 items-center"><Bar className="h-3 w-28 bg-default" /></div>

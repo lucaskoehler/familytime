@@ -6,6 +6,8 @@ Was machen wir heute? Tageskalender der Familie mit Wetter und passenden Ausflug
 
 - **Tag:** Karte mit dem Himmel für Vormittag, Mittag und Nachmittag, darunter die Termine aus iCloud, je eine Zeile, und alles, was an dem Tag geht: zuerst Besonderes, dann was immer möglich ist, jeweils nach Uhrzeit.
 - **Wochenende:** Samstag und Sonntag nebeneinander. Die Pfeile springen weiter, nie in die Vergangenheit.
+- **Demnächst:** Highlights der nächsten zwei Wochen, damit Karten rechtzeitig besorgt sind.
+- **In den Kalender:** Jede Idee lässt sich in der Detailansicht mit Uhrzeit in iCloud eintragen.
 - **Wetter entscheidet:** Jede Idee wird mit der Vorhersage an ihrem Ort und zu ihrer Uhrzeit geprüft. Bei Regen fällt weg, was draußen ist.
 - **Passend für kleine Kinder:** Abendtermine, Vorträge, Partys und zu hohe Altersangaben werden aussortiert.
 - **Einstellungen:** Ort, Umkreis (5–75 km), Kalender, Geburtsmonate der Kinder, Quellen, ausgeblendete Ideen.
@@ -22,7 +24,7 @@ Was machen wir heute? Tageskalender der Familie mit Wetter und passenden Ausflug
 
 Ohne GitHub: Ordner auf die VM kopieren, `mkdir -p data && sudo chown 1000:1000 data`, dann `docker compose up -d --build`.
 
-**Nur im Heimnetz oder per VPN betreiben.** Die App hat bewusst keine Anmeldung: Wer sie öffnen kann, sieht den Kalender.
+**Nur im Heimnetz oder per VPN betreiben.** Die App hat bewusst keine Anmeldung: Wer sie öffnen kann, sieht den Kalender und kann neue Termine eintragen.
 
 ## Kalender verbinden
 

@@ -11,6 +11,7 @@ export const span = (a: number, b: number): string => (a % 60 || b % 60 ? `${hm(
 
 const at = (date: string) => new Date(`${date}T12:00:00`);
 export const dayName = (date: string) => at(date).toLocaleDateString('de-DE', { weekday: 'long' });
+export const dayWeek = (date: string) => at(date).toLocaleDateString('de-DE', { weekday: 'short' }).replace('.', '');
 export const dayLong = (date: string) => at(date).toLocaleDateString('de-DE', { day: 'numeric', month: 'long' });
 export const dayShort = (date: string) => at(date).toLocaleDateString('de-DE', { day: 'numeric', month: 'numeric' });
 

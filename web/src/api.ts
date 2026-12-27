@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { PlanResponse, Settings } from '../../shared/types.ts';
+import type { PlanResponse, Settings, Suggestion } from '../../shared/types.ts';
 
 export async function api<T>(path: string, method = 'GET', body?: unknown): Promise<T> {
   let res: Response;
@@ -16,7 +16,20 @@ export async function api<T>(path: string, method = 'GET', body?: unknown): Prom
 export interface SettingsResponse { settings: Settings; version: string; demo: boolean; sources: { id: string; label: string; description: string }[] }
 
 const plans = new Map<string, { at: number; data: PlanResponse }>();
-export const forgetPlans = () => plans.clear();
+export const forgetPlans = () => { plans.clear(); ahead = null; };
+
+let ahead: { at: number; data: Suggestion[] } | null = null;
+/** Ausblick für heute. undefined = lädt noch, leer = nichts gefunden oder nicht erreichbar */
+export function useHighlights(plan: PlanResponse): Suggestion[] | undefined {
+  const [list, setList] = useState(ahead?.data);
+  useEffect(() => {
+    if (ahead && Date.now() - ahead.at < 30 * 60_000) { setList(ahead.data); return; }
+    let on = true;
+    api<Suggestion[]>('/highlights').then((data) => { ahead = { at: Date.now(), data }; if (on) setList(data); }, () => { if (on) setList((l) => l ?? []); });
+    return () => { on = false; };
+  }, [plan]);
+  return list;
+}
 
 const loadPlan = async (from: string, days: number) => {
   const data = await api<PlanResponse>(`/plan?from=${from}&days=${days}`);

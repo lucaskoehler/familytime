@@ -1,9 +1,9 @@
 import { Button, Drawer } from '@heroui/react';
-import { Car, Clock, Euro, ExternalLink, EyeOff, Info, MapPin } from 'lucide-react';
+import { Car, Clock, CloudSun, Euro, ExternalLink, EyeOff, Info, MapPin } from 'lucide-react';
 import { type ReactNode, useEffect, useState } from 'react';
 import type { Suggestion } from '../../../shared/types.ts';
 import { span, when } from '../format.ts';
-import { FitIcon } from './Timeline.tsx';
+import { SETTING } from './Timeline.tsx';
 
 const Row = ({ icon, children }: { icon: ReactNode; children: ReactNode }) => (
   <li className="flex gap-3"><span className="mt-0.5 shrink-0 text-accent">{icon}</span><div className="min-w-0 whitespace-pre-line">{children}</div></li>
@@ -16,6 +16,7 @@ export function IdeaDrawer({ idea, onClose, onHide }: { idea: Suggestion | null;
   const [error, setError] = useState('');
   useEffect(() => { if (idea) { setShown(idea); setError(''); } }, [idea]);
   const s = idea ?? shown;
+  const Icon = (s && SETTING[s.setting]?.icons[0]) ?? CloudSun;
   return (
     <Drawer.Backdrop isOpen={!!idea} onOpenChange={(o) => { if (!o) onClose(); }}>
       <Drawer.Content placement="bottom">
@@ -27,7 +28,7 @@ export function IdeaDrawer({ idea, onClose, onHide }: { idea: Suggestion | null;
               <Drawer.Header><Drawer.Heading className="pr-10 text-xl leading-tight font-semibold">{s.title}</Drawer.Heading></Drawer.Header>
               <Drawer.Body>
                 <ul className="space-y-3 text-foreground">
-                  <Row icon={<FitIcon s={s} size={20} />}>{s.reason}</Row>
+                  <Row icon={<Icon size={20} aria-hidden />}>{s.reason}</Row>
                   <Row icon={<Clock size={20} aria-hidden />}>
                     {when(s).replace(/^offen/, 'Geöffnet')}
                     {!s.fixed && s.timeUnknown !== 'time' && <span className="block text-sm text-muted">Passt bei euch {span(s.start, s.end)}</span>}

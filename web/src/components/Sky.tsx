@@ -42,7 +42,7 @@ export function Land({ parts }: { parts: PartSummary[] }) {
   const gust = Math.max(10, ...parts.map((p) => p.weather?.gust ?? 10));
   const [back, front, dark] = snow ? ['#e8f0f3', '#ffffff', '#4a6a6c'] : ['#8db598', '#5f9a78', '#1f5648'];
   return (
-    <svg viewBox="0 0 800 90" preserveAspectRatio="xMidYMax slice" className="block h-[76px] w-full" aria-hidden="true" style={{ '--turn': `${Math.max(3, 420 / gust)}s` } as CSSProperties}>
+    <svg viewBox="0 0 800 90" preserveAspectRatio="xMidYMax slice" className="-mt-1 block h-11 w-full" aria-hidden="true" style={{ '--turn': `${Math.max(3, 420 / gust)}s` } as CSSProperties}>
       <path d="M0 60c140-9 300-3 420-7s260-2 380 5v32H0z" fill={back} />
       <g transform="translate(200 0)">
         <path d="M121 72l4-30h14l4 30z" fill={dark} /><path d="M123 42a9 9 0 0 1 18 0z" fill="#a4432f" />

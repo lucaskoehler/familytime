@@ -7,7 +7,7 @@ import Fastify from 'fastify';
 import { version } from '../package.json';
 import type { PlanResponse, Settings } from '../shared/types.ts';
 import { CalendarError, calendarDays, listCalendars, resetCalendar } from './calendar.ts';
-import { DEMO, getJson } from './http.ts';
+import { DEMO, getJson, lastUpdate } from './http.ts';
 import { planDay } from './planner.ts';
 import { loadActivities, SOURCES } from './sources/index.ts';
 import { publicSettings, saveSettings, setPassword, settings } from './store.ts';
@@ -65,6 +65,12 @@ app.get<{ Querystring: { from: string; days: number } }>('/api/plan', {
 app.get('/api/settings', async () => ({
   settings: publicSettings(), version, demo: DEMO,
   sources: SOURCES.map(({ id, label, description }) => ({ id, label, description })),
+}));
+
+app.get('/api/info', async () => ({
+  version,
+  updated: { activities: lastUpdate.get('meta.et4.de') ?? null, weather: lastUpdate.get('api.open-meteo.com') ?? null },
+  settings: publicSettings(),
 }));
 
 app.patch<{ Body: Partial<Settings> }>('/api/settings', {

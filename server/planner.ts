@@ -172,7 +172,7 @@ export function headline(parts: PartSummary[], over = false): string {
   if (wet.length === 3) return kind === 'Schnee' ? 'Schnee den ganzen Tag' : 'Nasser Tag, drinnen ist es heute schöner';
   if (wet.length === 0) {
     if (w.some((x) => x!.gust >= 65)) return 'Trocken, aber stürmisch';
-    if (cold <= 0) return 'Trocken und frostig, warm einpacken';
+    if (Math.max(...w.map((x) => x!.temp)) <= 0) return 'Trocken und frostig, warm einpacken';
     if (sky.filter((s) => s === 'clear').length >= 2) return cold < 8 ? 'Sonnig, aber kalt' : cold >= 24 ? 'Sonnig und warm, ab nach draußen' : 'Sonne satt, ab nach draußen';
     return 'Den ganzen Tag trocken';
   }

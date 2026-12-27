@@ -1,5 +1,5 @@
 import { Button, Input, Label, Skeleton, Slider, Switch, TextField } from '@heroui/react';
-import { ChevronLeft, MapPin, Plus, RotateCcw, Trash2 } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Info, MapPin, Plus, RotateCcw, Trash2 } from 'lucide-react';
 import { type ReactNode, useEffect, useState } from 'react';
 import type { Settings } from '../../../shared/types.ts';
 import { api, forgetPlans, type SettingsResponse } from '../api.ts';
@@ -70,7 +70,7 @@ export function SettingsView({ onBack }: { onBack: () => void }) {
               </ul>
             </Section>
           )}
-          <p className="px-5 text-sm text-muted">Familytime {data.version}. Wetter: <a className="underline underline-offset-2" href="https://open-meteo.com/" target="_blank" rel="noreferrer">Open-Meteo.com</a> (CC BY 4.0). Veranstaltungen und Ziele: offene Daten der Kommunen und des Emsland Tourismus über destination.one, Lizenz jeweils beim Eintrag.</p>
+          <a href="#info" className="flex items-center justify-between rounded-[28px] bg-surface px-5 py-4 font-medium"><span className="flex items-center gap-2"><Info size={20} className="text-accent" aria-hidden />Über die App und ihre Quellen</span><ChevronRight size={20} className="text-muted" aria-hidden /></a>
         </>
       )}
     </main>

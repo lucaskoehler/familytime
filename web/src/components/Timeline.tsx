@@ -1,23 +1,37 @@
-import { CloudSun, House, MapPin, Umbrella } from 'lucide-react';
+import { House, type LucideIcon, MapPin, Trees } from 'lucide-react';
 import type { DayPlan, Segment, Suggestion } from '../../../shared/types.ts';
 import { CATEGORY_ICON, hm, PART_LABEL, when } from '../format.ts';
 
-export function FitIcon({ s, size = 16 }: { s: Suggestion; size?: number }) {
-  const Icon = s.setting === 'indoor' ? House : s.fit === 'geht' ? Umbrella : CloudSun;
-  return <Icon size={size} className="mt-px shrink-0" aria-hidden />;
+/** Drinnen blau, draußen grün, beides gelb. Ist es nicht angegeben, bleibt der Platz leer. */
+export const SETTING: Record<Suggestion['setting'], { label: string; icons: LucideIcon[]; tone: string } | null> = {
+  indoor: { label: 'Drinnen', icons: [House], tone: 'bg-[#e2e6f6] text-[#3d4b95]' },
+  outdoor: { label: 'Draußen', icons: [Trees], tone: 'bg-[#dcefdc] text-[#23652f]' },
+  mixed: { label: 'Drinnen und draußen', icons: [House, Trees], tone: 'bg-[#faedc8] text-[#76520a]' },
+  unknown: null,
+};
+
+export function SettingBadge({ setting }: { setting: Suggestion['setting'] }) {
+  const x = SETTING[setting];
+  if (!x) return null;
+  return (
+    <span role="img" aria-label={x.label} title={x.label} className={`inline-flex h-8 shrink-0 items-center gap-1 rounded-full px-2 ${x.tone}`}>
+      {x.icons.map((Icon, i) => <Icon key={i} size={17} aria-hidden />)}
+    </span>
+  );
 }
 
 export function IdeaCard({ s, narrow, onOpen }: { s: Suggestion; narrow: boolean; onOpen: (s: Suggestion) => void }) {
   const Icon = CATEGORY_ICON[s.category];
+  const icon = <span className={`grid shrink-0 place-items-center rounded-xl bg-surface-secondary ${narrow ? 'size-9' : 'size-11'}`}><Icon size={narrow ? 19 : 22} strokeWidth={1.8} aria-hidden /></span>;
   return (
     <button type="button" onClick={() => onOpen(s)}
-      className={`flex w-full cursor-pointer rounded-2xl bg-surface text-left transition-colors hover:bg-surface-secondary focus-visible:outline-2 focus-visible:outline-accent ${narrow ? 'flex-col gap-2 p-3' : 'gap-3 p-3.5'}`}>
-      <span className={`grid shrink-0 place-items-center rounded-xl bg-accent/10 text-accent ${narrow ? 'size-9' : 'size-11'}`}><Icon size={narrow ? 19 : 22} strokeWidth={1.8} aria-hidden /></span>
-      <span className="min-w-0">
+      className={`w-full cursor-pointer rounded-2xl bg-surface text-left transition-colors hover:bg-surface-secondary focus-visible:outline-2 focus-visible:outline-accent ${narrow ? 'block p-3' : 'flex items-center gap-3 p-3'}`}>
+      {narrow ? <span className="mb-2 flex items-center justify-between">{icon}<SettingBadge setting={s.setting} /></span> : icon}
+      <span className="block min-w-0 flex-1">
         <span lang="de" className={`block font-semibold leading-snug hyphens-auto [overflow-wrap:anywhere] ${narrow ? 'line-clamp-3 text-sm' : 'line-clamp-2'}`}>{s.title}</span>
         <span className="mt-0.5 block text-sm text-muted">{narrow ? <>{when(s)}<br />{s.city}{s.km >= 2 && `, ${s.km} km`}</> : `${when(s)}, ${s.city}${s.km < 2 ? '' : `, ${s.km} km`}`}</span>
-        <span className={`mt-1.5 flex gap-1.5 text-sm leading-snug ${s.fit === 'geht' || s.fit === 'unbekannt' ? 'text-[#80500a]' : 'text-accent'}`}><FitIcon s={s} />{s.reason}</span>
       </span>
+      {!narrow && <SettingBadge setting={s.setting} />}
     </button>
   );
 }

@@ -54,7 +54,7 @@ export function skyOf(code: number): Sky {
 }
 
 const LABEL: Record<Sky, string> = {
-  clear: 'Sonnig', partly: 'Sonne und Wolken', cloudy: 'Bewölkt', fog: 'Neblig', drizzle: 'Nieselregen', rain: 'Regen', snow: 'Schnee', thunder: 'Gewitter',
+  clear: 'Sonnig', partly: 'Heiter', cloudy: 'Bewölkt', fog: 'Neblig', drizzle: 'Nieselregen', rain: 'Regen', snow: 'Schnee', thunder: 'Gewitter',
 };
 
 /** Stunden im Zeitraum [from, to) in Minuten */

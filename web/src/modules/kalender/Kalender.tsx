@@ -1,5 +1,5 @@
 import { Alert, Button, Skeleton, ToggleButton, ToggleButtonGroup } from '@heroui/react';
-import { CalendarDays, ChevronLeft, ChevronRight } from 'lucide-react';
+import { CalendarDays, ChevronLeft, ChevronRight, Info } from 'lucide-react';
 import { useState } from 'react';
 import type { DayPlan, PlanResponse, Suggestion } from '../../../../shared/types.ts';
 import { api, forgetPlans, type SettingsResponse, usePlan } from '../../api.ts';
@@ -50,12 +50,15 @@ export function Kalender() {
 
   return (
     <main>
-      <ToggleButtonGroup fullWidth disallowEmptySelection selectionMode="single" aria-label="Ansicht" selectedKeys={[view]} onSelectionChange={(k) => { const v = [...k][0]; if (v) switchTo(v as View); }}>
+      <div className="flex gap-2">
+      <ToggleButtonGroup fullWidth className="flex-1" disallowEmptySelection selectionMode="single" aria-label="Ansicht" selectedKeys={[view]} onSelectionChange={(k) => { const v = [...k][0]; if (v) switchTo(v as View); }}>
         <ToggleButton id="day">Tag</ToggleButton>
         <ToggleButton id="weekend">Wochenende</ToggleButton>
       </ToggleButtonGroup>
+      <Button variant="secondary" isDisabled={from <= first} onPress={() => { setDate(today); scrollTo({ top: 0 }); }}>Heute</Button>
+      </div>
 
-      <div className="my-4 flex items-center justify-between">
+      <div className="my-3 flex items-center justify-between">
         <Button variant="secondary" isIconOnly aria-label={view === 'day' ? 'Vorheriger Tag' : 'Vorheriges Wochenende'} isDisabled={from <= first} onPress={() => go(-step)}><ChevronLeft size={22} aria-hidden /></Button>
         <div className="text-center" aria-live="polite">
           <h2 className="text-lg leading-tight font-semibold">{title}</h2>
@@ -63,9 +66,6 @@ export function Kalender() {
         </div>
         <Button variant="secondary" isIconOnly aria-label={view === 'day' ? 'Nächster Tag' : 'Nächstes Wochenende'} onPress={() => go(step)}><ChevronRight size={22} aria-hidden /></Button>
       </div>
-      {from > first && (
-        <div className="-mt-1 mb-4 text-center"><Button size="sm" variant="ghost" onPress={() => { setDate(today); scrollTo({ top: 0 }); }}>{view === 'day' ? 'Zurück zu heute' : 'Zurück zu diesem Wochenende'}</Button></div>
-      )}
 
       {error && (
         <Alert status="danger" className="mb-4">
@@ -88,6 +88,7 @@ export function Kalender() {
           ))}
         </div>
       )}
+      <a href="#info" className="mx-auto mt-8 flex w-fit items-center gap-1.5 px-3 py-2 text-sm text-muted underline underline-offset-2"><Info size={16} aria-hidden />Woher kommen die Infos?</a>
       <IdeaDrawer idea={idea} onClose={() => setIdea(null)} onHide={hide} />
     </main>
   );
@@ -146,7 +147,7 @@ function Loading({ weekend }: { weekend: boolean }) {
   return (
     <div role="status" aria-label="Wird geladen" className={weekend ? 'grid grid-cols-2 gap-3' : 'space-y-6'}>
       {(weekend ? [1, 2] : [1]).map((n) => (
-        <div key={n} className="space-y-4"><Skeleton className={`rounded-[28px] ${weekend ? 'h-32' : 'h-96'}`} /><Skeleton className="h-24 rounded-2xl" /><Skeleton className="h-24 rounded-2xl" /></div>
+        <div key={n} className="space-y-4"><Skeleton className={`rounded-[28px] ${weekend ? 'h-32' : 'h-64'}`} /><Skeleton className="h-24 rounded-2xl" /><Skeleton className="h-24 rounded-2xl" /></div>
       ))}
     </div>
   );

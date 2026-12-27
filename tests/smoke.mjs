@@ -23,7 +23,8 @@ assert.equal(await width(), 390);
 
 await nav('Nächster Tag').click();
 await page.getByRole('heading', { name: 'Morgen' }).waitFor();
-await nav('Vorheriger Tag').click();
+await nav('Nächster Tag').click();
+await nav('Heute').click();
 await page.getByRole('heading', { name: 'Heute' }).waitFor();
 
 await page.getByRole('button', { name: /Zappelarena/ }).first().click();
@@ -57,6 +58,11 @@ await page.getByRole('button', { name: 'Ort ändern' }).click();
 await page.getByLabel('Neuer Ort').fill('Lingen');
 await page.getByRole('button', { name: 'Suchen' }).click();
 await page.getByRole('button', { name: /^Lingen/ }).waitFor();
+await page.getByRole('link', { name: /Quellen/ }).click();
+await page.getByRole('heading', { name: 'Woher die Infos kommen' }).waitFor();
+assert.equal(await page.getByText(/Zuletzt geholt/).count(), 2);
+await page.getByRole('button', { name: 'Zurück' }).click();
+await page.getByRole('heading', { name: 'Einstellungen' }).waitFor();
 assert.deepEqual(errors, []);
 await browser.close();
 console.log('Smoketest ok');

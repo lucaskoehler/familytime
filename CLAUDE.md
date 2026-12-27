@@ -8,6 +8,8 @@ Selbstgehostete Familien-App für Lucas' Homelab: Tageskalender mit Wetter und k
 - Hauptansicht ist der Tag: oben eine schöne Karte mit Vormittag/Mittag/Nachmittag, darunter iCloud-Termine, freie Bereiche mit Vorschlägen gefüllt.
 - Umschalter Tag/Wochenende, am Wochenende Samstag und Sonntag **immer nebeneinander**, auch am Handy. Pfeile, nie in die Vergangenheit.
 - Vorschläge müssen kindgeeignet sein **und** zum Wetter passen. Umkreis einstellbar (Standard 30 km).
+- Seit 0.2.0: Platz sparen. „Heute“ steht fest neben dem Umschalter, die Wetterkarte bleibt niedrig. Ideenkarten zeigen drinnen/draußen nur als farbiges Icon (blau, grün, gelb für beides), die Wetterbegründung steht in der Detailansicht.
+- Info-Seite (`InfoView.tsx`) nennt alle Quellen. Bei neuen Quellen dort ergänzen.
 - Leicht erweiterbar.
 
 ## Aufbau

@@ -2,6 +2,7 @@ import { Button } from '@heroui/react';
 import { CalendarHeart, Settings } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { MODULES } from './modules/index.ts';
+import { InfoView } from './settings/InfoView.tsx';
 import { SettingsView } from './settings/SettingsView.tsx';
 
 const read = () => location.hash.replace(/^#\/?/, '');
@@ -14,6 +15,8 @@ export function App() {
     return () => removeEventListener('hashchange', f);
   }, []);
   if (route === 'einstellungen') return <SettingsView onBack={() => { location.hash = ''; }} />;
+
+  if (route === 'info') return <InfoView />;
 
   const mod = MODULES.find((m) => m.id === route) ?? MODULES[0];
   const View = mod.view;

@@ -73,6 +73,7 @@ export function planDay(p: PlanInput): DayPlan {
     const today = a.occurrences[p.date] ?? [];
     const summer = a.category === 'baden' && a.setting === 'outdoor' ? 'summer' as const : undefined;
     const hours = [...today].sort((x, y) => x.start - y.start).map((o): [number, number] => [o.start, o.end]);
+    const special = a.kind === 'termin' && !a.regular;
     const mine: Candidate[] = [];
     for (const o of today) {
       // Tagesteile, in denen Kalender und Wetter passen; der beste, bei Gleichstand der früheste
@@ -85,11 +86,11 @@ export function planDay(p: PlanInput): DayPlan {
       if (!best) continue;
       const { occurrences: _o, kidScore, ...rest } = a;
       mine.push({
-        score: kidScore + (a.kind === 'termin' ? 28 : shuffle(a.id, p.date) * 10) + (best.w.fit === 'gut' ? 10 : 0) - dist * 0.5
+        score: kidScore + (special ? 28 : shuffle(a.id, p.date) * 10) + (best.w.fit === 'gut' ? 10 : 0) - dist * 0.5
           - (a.kind === 'ort' && p.shown?.has(a.id) ? 30 : 0),
         s: {
           ...rest, km: Math.round(dist), minutes: drive, start: best.v.from, end: best.v.to, open: [o.start, o.end], hours, fixed: o.fixed,
-          timeUnknown: o.timeUnknown, top: false, ...best.w, hints: holiday(p.date) && a.kind === 'ort' && !a.own ? [...a.hints, 'Feiertag: offen?'] : a.hints,
+          timeUnknown: o.timeUnknown, special, top: false, ...best.w, hints: holiday(p.date) && a.kind === 'ort' && !a.own ? [...a.hints, 'Feiertag: offen?'] : a.hints,
         },
       });
     }
@@ -117,12 +118,12 @@ export function planDay(p: PlanInput): DayPlan {
     date: p.date, isToday, isPast, over, holiday: holiday(p.date), parts,
     events: p.events.map((e) => ({ ...e, past: isPast || (isToday && !e.allDay && e.end <= p.now.min) }))
       .sort((a, b) => Number(b.allDay) - Number(a.allDay) || a.start - b.start || a.end - b.end),
-    ideas: kept.map((c, rank) => ({ s: c.s, rank })).sort((a, b) => sortTime(a.s) - sortTime(b.s) || a.rank - b.rank).map((x) => x.s),
+    ideas: kept.map((c, rank) => ({ s: c.s, rank })).sort((a, b) => Number(b.s.special) - Number(a.s.special) || sortTime(a.s) - sortTime(b.s) || a.rank - b.rank).map((x) => x.s),
     headline: isPast ? 'Schon vorbei' : headline(parts, over),
   };
 }
 
-/** Nach Beginn sortieren; was keine Uhrzeit hat, kommt ans Ende */
+/** Besonderes zuerst, dann nach Beginn; was keine Uhrzeit hat, kommt ans Ende seiner Gruppe */
 const sortTime = (s: Suggestion) => (isAnytime(s) ? 24 * 60 : s.open[0]);
 export const isAnytime = (s: Suggestion) => s.timeUnknown === 'time' || (s.kind === 'ort' && s.setting === 'outdoor' && s.category === 'spielen');
 

@@ -36,6 +36,8 @@ export interface Activity {
   price?: string;
   hints: string[];
   attribution?: string;
+  /** Termin, der über Monate läuft oder sich ständig wiederholt (Wochenmarkt, Dauerausstellung) */
+  regular?: boolean;
   /** Vom Nutzer gepflegter Ort: gilt auch knapp außerhalb des Radius */
   own?: boolean;
 }
@@ -54,6 +56,8 @@ export interface Suggestion extends Omit<Activity, 'occurrences' | 'kidScore'> {
   timeUnknown?: 'time' | 'end';
   fit: Fit;
   reason: string;
+  /** Gibt es nur an diesem Tag oder für kurze Zeit; steht vor allem, was immer geht */
+  special: boolean;
   /** Gehört zur kurzen Auswahl für die Wochenendansicht */
   top: boolean;
 }

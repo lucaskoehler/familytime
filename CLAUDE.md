@@ -5,7 +5,7 @@ Selbstgehostete Familien-App für Lucas' Homelab: Tageskalender mit Wetter und k
 ## Vorgaben von Lucas
 
 - HeroUI (v3) und Lucide-Icons.
-- Hauptansicht ist der Tag (Konzept seit 0.4.0): oben die Karte mit Vormittag/Mittag/Nachmittag, nur Wetter. Darunter alle Termine, je eine einzeilige dunkle Karte (Titel links, Uhrzeit rechts). Darunter **alle** passenden Aktivitäten als Liste, nach Beginn sortiert, „Ohne feste Uhrzeit“ am Ende. Spielplätze höchstens drei.
+- Hauptansicht ist der Tag (Konzept seit 0.4.0): oben die Karte mit Vormittag/Mittag/Nachmittag, nur Wetter. Darunter alle Termine, je eine einzeilige dunkle Karte (Titel links, Uhrzeit rechts). Darunter **alle** passenden Aktivitäten in zwei Listen (seit 0.5.0): zuerst Besonderes (einmalig oder nur kurze Zeit), dann was immer wieder geht (Bäder, Hallen, Wochenmarkt, Dauerausstellungen; `isRegular()`). Darin nach Beginn, ohne Uhrzeit am Ende. Spielplätze höchstens drei.
 - „Passend“ heißt: samt Fahrt in einer Lücke im Kalender machbar. Bei gutem Wetter auch Drinnen zeigen, bei schlechtem **nichts für draußen**.
 - Am Wochenende je Tag Termine und eine Auswahl (`top`, sechs Stück), „Alle zeigen“ öffnet den Tag.
 - Umschalter Tag/Wochenende, am Wochenende Samstag und Sonntag **immer nebeneinander**, auch am Handy. Pfeile, nie in die Vergangenheit.

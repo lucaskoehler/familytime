@@ -43,9 +43,9 @@ export function EventList({ events, narrow = false }: { events: CalEvent[]; narr
 
 /** Zeitspalte: Beginn groß, Ende klein darunter */
 function Time({ s }: { s: Suggestion }) {
-  if (isAnytime(s)) return null;
+  if (isAnytime(s)) return <span className="w-13 shrink-0 pt-0.5 text-sm leading-snug text-muted">{s.timeUnknown === 'time' ? 'Uhrzeit offen' : 'Immer'}</span>;
   return (
-    <span className="w-12 shrink-0 tabular-nums">
+    <span className="w-13 shrink-0 tabular-nums">
       <span className="block leading-snug font-semibold">{hm(s.open[0])}</span>
       {!s.timeUnknown && <span className="block text-sm leading-snug text-muted"><span className="sr-only">bis </span><span aria-hidden>–</span>{hm(s.open[1])}</span>}
     </span>
@@ -84,15 +84,17 @@ function NoIdeas({ narrow = false }: { narrow?: boolean }) {
   );
 }
 
-/** Tagesansicht: alles, was geht, nach Uhrzeit. Was keine Uhrzeit hat, steht darunter für sich. */
+/** Erst das Besondere, dann was immer geht. Die Reihenfolge darin kommt vom Server. */
+const groups = (items: Suggestion[], special: string) => [
+  { title: special, items: items.filter((s) => s.special) },
+  { title: 'Geht immer wieder', items: items.filter((s) => !s.special) },
+].filter((g) => g.items.length);
+
+/** Tagesansicht: alles, was geht */
 export function IdeaList({ day, onOpen }: { day: DayPlan; onOpen: Open }) {
   if (day.over) return day.isToday ? <p className="text-sm text-muted">Für heute ist es zu spät.</p> : null;
   if (!day.ideas.length) return <NoIdeas />;
-  const groups = [
-    { title: 'Das könnt ihr machen', items: day.ideas.filter((s) => !isAnytime(s)) },
-    { title: 'Ohne feste Uhrzeit', items: day.ideas.filter(isAnytime) },
-  ].filter((g) => g.items.length);
-  return groups.map((g) => (
+  return groups(day.ideas, day.isToday ? 'Besonderes heute' : 'Besonderes an diesem Tag').map((g) => (
     <section key={g.title}>
       <h2 className="mb-1.5 text-sm font-semibold">{g.title}</h2>
       <IdeaRows items={g.items} onOpen={onOpen} />
@@ -113,7 +115,9 @@ export function WeekendGrid({ days, onOpen, onDay }: { days: DayPlan[]; onOpen: 
           const count = new Set(d.ideas.map((s) => s.id)).size;
           return (
             <div key={d.date} className="min-w-0">
-              {top.length > 0 && <IdeaRows items={top} narrow onOpen={onOpen} />}
+              <div className="space-y-3">
+                {groups(top, 'Besonderes').map((g) => <section key={g.title}><h3 className="mb-1.5 text-sm font-semibold">{g.title}</h3><IdeaRows items={g.items} narrow onOpen={onOpen} /></section>)}
+              </div>
               {count > new Set(top.map((s) => s.id)).size && <Button variant="ghost" size="lg" fullWidth className="mt-1 px-2" onPress={() => onDay(d.date)}>Alle {count} zeigen</Button>}
               {!top.length && !d.isPast && (d.over ? <p className="text-sm text-muted">Für heute ist es zu spät.</p> : <NoIdeas narrow />)}
             </div>

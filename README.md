@@ -4,7 +4,7 @@ Was machen wir heute? Tageskalender der Familie mit Wetter und passenden Ausflug
 
 ## Funktionen
 
-- **Tag:** Karte mit dem Himmel für Vormittag, Mittag und Nachmittag, darunter die Termine aus iCloud, je eine Zeile, und alles, was an dem Tag geht, nach Uhrzeit sortiert.
+- **Tag:** Karte mit dem Himmel für Vormittag, Mittag und Nachmittag, darunter die Termine aus iCloud, je eine Zeile, und alles, was an dem Tag geht: zuerst Besonderes, dann was immer möglich ist, jeweils nach Uhrzeit.
 - **Wochenende:** Samstag und Sonntag nebeneinander. Die Pfeile springen weiter, nie in die Vergangenheit.
 - **Wetter entscheidet:** Jede Idee wird mit der Vorhersage an ihrem Ort und zu ihrer Uhrzeit geprüft. Bei Regen fällt weg, was draußen ist.
 - **Passend für kleine Kinder:** Abendtermine, Vorträge, Partys und zu hohe Altersangaben werden aussortiert.

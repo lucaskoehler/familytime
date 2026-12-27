@@ -3,7 +3,7 @@ import type { Activity, CalEvent, HourWeather } from '../shared/types.ts';
 import { eventsFromIcs } from '../server/calendar.ts';
 import { freeRanges, headline, planDay, visit } from '../server/planner.ts';
 import { kidScore, minAge, settingOf } from '../server/sources/classify.ts';
-import { openings, spread } from '../server/sources/destinationOne.ts';
+import { isRegular, openings, spread } from '../server/sources/destinationOne.ts';
 import { dropDoubles } from '../server/sources/index.ts';
 import { findDates, fromPost } from '../server/sources/waslosin.ts';
 import { hoursOn } from '../server/sources/ownPlaces.ts';
@@ -70,18 +70,28 @@ describe('Tagesplan', () => {
     const d = plan({ now: { date: '2027-01-09', min: 13 * 60 }, events: [ev(15, 16, { title: 'B' }), ev(9, 10, { title: 'A' }), ev(0, 24, { title: 'G', allDay: true })] });
     expect(d.events.map((e) => [e.title, e.past])).toEqual([['G', false], ['A', true], ['B', false]]);
   });
-  it('listet alle Aktivitäten nach Beginn, ohne Uhrzeit zuletzt', () => {
+  it('listet Besonderes zuerst, darin nach Beginn, ohne Uhrzeit zuletzt', () => {
     const on = (start: number, end: number, o = {}) => ({ occurrences: { '2027-01-09': [{ start, end, fixed: end - start <= 150, ...o }] } });
     const d = plan({ activities: [
       act('Spielplatz', { kind: 'ort', category: 'spielen', ...on(540, 990) }), act('Unklar', on(600, 1080, { timeUnknown: 'time' })),
-      act('Theater', on(900, 960)), act('Bad', on(600, 1080)), act('Markt', on(480, 780)),
+      act('Theater', on(900, 960)), act('Bad', { kind: 'ort', setting: 'indoor', category: 'baden', ...on(540, 1080) }),
+      act('Wochenmarkt', { regular: true, ...on(480, 780) }), act('Fest', on(600, 1080)),
     ] });
-    expect(ideas(d).slice(0, 3)).toEqual(['Markt', 'Bad', 'Theater']);
-    expect(ideas(d).slice(3).sort()).toEqual(['Spielplatz', 'Unklar']);
+    expect(ideas(d)).toEqual(['Fest', 'Theater', 'Unklar', 'Wochenmarkt', 'Bad', 'Spielplatz']);
+  });
+  it('trennt Alltag von Besonderem', () => {
+    const t = (start: string, end: string, o = {}) => ({ weekdays: [], start: `${start}T10:00:00+01:00`, end: `${end}T18:00:00+01:00`, ...o });
+    const at = '2026-12-28';
+    expect(isRegular('Ausstellung', [t('2026-06-05', '2026-06-05', { freq: 'Daily', repeatUntil: '2027-01-15T22:00:00+01:00' })], at)).toBe(true);
+    expect(isRegular('Treffen', [t('2026-08-03', '2026-08-03', { freq: 'Monthly' })], at)).toBe(true);
+    expect(isRegular('Schau', [t('2026-10-16', '2027-01-30')], at)).toBe(true);
+    expect(isRegular('Wochenmarkt', [t(at, at)], at)).toBe(true);
+    expect(isRegular('Weihnachtsmarkt', [t('2025-11-24', '2025-11-24', { freq: 'Daily', repeatUntil: '2025-12-23T21:00:00+01:00' }), t(at, at, { freq: 'Daily', repeatUntil: '2026-12-30T19:00:00+01:00' })], at)).toBe(false);
+    expect(isRegular('Neujahrsempfang', [t('2020-01-12', '2020-01-12', { freq: 'Yearly' })], '2027-01-10')).toBe(false);
   });
   it('zeigt jede Vorstellung einzeln, einen Ort mit Mittagspause einmal', () => {
     const two = (fixed: boolean) => ({ occurrences: { '2027-01-09': [{ start: 660, end: 720, fixed }, { start: 900, end: 1020, fixed }] } });
-    expect(ideas(plan({ activities: [act('Oper', two(true)), act('Halle', { kind: 'ort', ...two(false) })] }))).toEqual(['Oper', 'Halle', 'Oper']);
+    expect(ideas(plan({ activities: [act('Oper', two(true)), act('Halle', { kind: 'ort', ...two(false) })] }))).toEqual(['Oper', 'Oper', 'Halle']);
   });
   it('lässt weg, was mit einem Termin kollidiert', () => {
     const show = act('Theater', { occurrences: { '2027-01-09': [{ start: 900, end: 960, fixed: true }] } });

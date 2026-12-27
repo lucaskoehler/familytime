@@ -102,6 +102,18 @@ export function spread(startIso: string, endIso: string, hideEnd: boolean): Reco
   return out;
 }
 
+const LONG = 56 * 86_400_000;
+const ROUTINE = /wochenmarkt|krabbel|spielkreis|eltern-kind|bilderbuchkino|vorlese(stunde|zeit)/i;
+/** Alltag statt Besonderheit: läuft länger als acht Wochen oder heißt nach einem festen Angebot. Jährliches bleibt besonders. */
+export function isRegular(title: string, list: Interval[], date: string): boolean {
+  if (ROUTINE.test(title)) return true;
+  return list.some((t) => {
+    if (t.freq === 'Yearly') return false;
+    const from = parseDate(t.start), to = t.freq ? (t.repeatUntil ? parseDate(t.repeatUntil) : null) : parseDate(t.end);
+    return local(from).date <= date && (!to || (local(to).date >= date && to.getTime() - from.getTime() > LONG));
+  });
+}
+
 export const events: ActivitySource = {
   id: 'events',
   label: 'Kalender der Städte und Gemeinden',
@@ -119,12 +131,14 @@ export const events: ActivitySource = {
         const start = attr(i, 'interval_start'), end = attr(i, 'interval_end');
         const b = base(i);
         if (!b || !start || !end) continue;
+        if (attr(i, 'DETAILS_ABGESAGT') === 'true' || i.features.includes('abgesagt')) continue;
         const raw = info(i);
         const score = kidScore(raw, ctx.oldest);
         if (!score) continue;
         let a = byId.get(b.id);
         if (!a) {
           a = { ...b, source: 'events', kind: 'termin', setting: settingOf(raw), category: categoryOf(raw), kidScore: score, occurrences: {} };
+          if (isRegular(i.title, i.timeIntervals ?? [], local(parseDate(start)).date)) a.regular = true;
           if (i.features.includes('Anmeldung erforderlich') || /anmeldung (ist )?(erforderlich|notwendig)|um anmeldung/i.test(raw.text)) a.hints.push('Anmeldung nötig');
           const age = minAge(`${raw.title} ${raw.text.slice(0, 1500)}`);
           if (age) a.hints.push(`Ab ${age} ${age === 1 ? 'Jahr' : 'Jahren'}`);
@@ -152,6 +166,7 @@ function mergeSame(list: Activity[]): Activity[] {
     const key = `${a.title.toLowerCase()}|${a.city}`;
     const other = seen.get(key);
     if (!other) { seen.set(key, a); continue; }
+    if (!a.regular) delete other.regular;
     for (const [d, o] of Object.entries(a.occurrences)) {
       const have = (other.occurrences[d] ??= []);
       have.push(...o.filter((x) => !have.some((y) => y.start === x.start)));

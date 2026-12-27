@@ -44,3 +44,6 @@ h1, h2, h3 { text-wrap: balance; }
 .toggle-button-group { padding: 3px; border-radius: 999px; background: var(--default); }
 .toggle-button-group .toggle-button { border-radius: 999px; background: transparent; }
 .toggle-button-group .toggle-button[data-selected='true'] { background: var(--surface); color: var(--foreground); }
+
+/* Überschneidet sich mit einem Termin: zartes Ziegelrot, verwandt mit dem Dach in der Landschaft */
+:root { --clash: #fdf4f1; --clash-head: #f8e2db; --clash-line: #f0d5cc; --clash-text: #8a3727; }

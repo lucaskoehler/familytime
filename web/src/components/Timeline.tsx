@@ -47,7 +47,7 @@ function Time({ s }: { s: Suggestion }) {
   if (isAnytime(s)) return <span className="w-13 shrink-0 pt-0.5 text-sm leading-snug text-muted">{s.timeUnknown === 'time' ? 'Uhrzeit offen' : 'Immer'}</span>;
   return (
     <span className="w-13 shrink-0 tabular-nums">
-      <span className="block leading-snug font-semibold">{hm(s.open[0])}</span>
+      <span className={`block leading-snug font-semibold ${s.clash ? 'text-muted' : ''}`}>{hm(s.open[0])}</span>
       {!s.timeUnknown && <span className="block text-sm leading-snug text-muted"><span className="sr-only">bis </span>{hm(s.open[1])}</span>}
     </span>
   );
@@ -63,7 +63,7 @@ const DateCol = ({ s }: { s: Suggestion }) => (
 
 /** Steht einmal vor allem, was sich mit einem Termin überschneidet */
 const Clash = ({ narrow }: { narrow: boolean }) => (
-  <p className={`flex items-start gap-2 border-b border-separator bg-surface-secondary text-sm leading-snug ${narrow ? 'px-3 py-2' : 'px-3.5 py-2.5'}`}>
+  <p className={`flex items-start gap-2 border-b border-(--clash-line) bg-(--clash-head) text-sm leading-snug font-medium text-(--clash-text) ${narrow ? 'px-3 py-2' : 'px-3.5 py-2.5'}`}>
     <CalendarX2 size={16} className="mt-px shrink-0" aria-hidden />Überschneidet sich mit euren Terminen
   </p>
 );
@@ -72,10 +72,10 @@ export function IdeaRows({ items, narrow = false, ahead = false, onOpen }: { ite
   return (
     <ul className="divide-y divide-separator overflow-hidden rounded-2xl bg-surface">
       {items.map((s, i) => (
-        <li key={`${s.id}-${s.date}-${s.open[0]}`}>
+        <li key={`${s.id}-${s.date}-${s.open[0]}`} className={s.clash ? 'border-(--clash-line)! bg-(--clash)' : ''}>
           {!ahead && s.clash && !items[i - 1]?.clash && <Clash narrow={narrow} />}
           <button type="button" onClick={() => onOpen(s)}
-            className={`flex w-full cursor-pointer text-left hover:bg-surface-secondary focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent ${narrow ? 'px-3 py-2.5' : 'min-h-14 items-start gap-3 px-3.5 py-3'}`}>
+            className={`flex w-full cursor-pointer text-left ${s.clash ? 'hover:bg-(--clash-head)' : 'hover:bg-surface-secondary'} focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent ${narrow ? 'px-3 py-2.5' : 'min-h-14 items-start gap-3 px-3.5 py-3'}`}>
             {!narrow && (ahead ? <DateCol s={s} /> : <Time s={s} />)}
             <span className="block min-w-0 flex-1">
               <span lang="de" className={`block leading-snug font-semibold hyphens-auto [overflow-wrap:anywhere] ${s.clash ? 'text-muted' : ''} ${narrow ? 'line-clamp-3 text-sm' : 'line-clamp-2'}`}>{s.title}</span>
@@ -83,7 +83,7 @@ export function IdeaRows({ items, narrow = false, ahead = false, onOpen }: { ite
                 <span>{narrow ? <><span className="whitespace-nowrap">{when(s).replace(/^offen /, '')}</span><br />{where(s)}</> : ahead ? `${when(s)}, ${where(s)}` : where(s)}</span>
                 {narrow && <SettingBadge setting={s.setting} small />}
               </span>
-              {ahead && s.clash && <span className="mt-1 flex items-start gap-1.5 text-sm leading-snug text-[#8a4b12]"><CalendarX2 size={15} className="mt-px shrink-0" aria-hidden />Überschneidet sich</span>}
+              {ahead && s.clash && <span className="mt-1 flex items-start gap-1.5 text-sm leading-snug text-(--clash-text)"><CalendarX2 size={15} className="mt-px shrink-0" aria-hidden />Überschneidet sich</span>}
             </span>
             {!narrow && <span className="self-center"><SettingBadge setting={s.setting} /></span>}
           </button>

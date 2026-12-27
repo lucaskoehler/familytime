@@ -131,7 +131,7 @@ function Children({ s, save }: { s: Settings; save: Save }) {
   const [list, setList] = useState(s.children);
   const change = (next: string[]) => { setList(next); if (next.every((c) => /^\d{4}-\d\d$/.test(c))) void save({ children: next }); };
   return (
-    <Section title="Kinder" hint="Angebote, für die alle zu jung sind, fallen automatisch weg.">
+    <Section title="Kinder" hint={list.length ? 'Angebote, für die alle zu jung sind, fallen automatisch weg.' : 'Tragt die Geburtsmonate ein, dann passen die Ideen zum Alter. Bis dahin gilt: Kleinkind, 3 Jahre.'}>
       {list.map((c, i) => (
         <div key={i} className="flex items-end gap-2">
           <TextField className="flex-1" value={c} onChange={(v) => change(list.map((x, n) => (n === i ? v : x)))}>

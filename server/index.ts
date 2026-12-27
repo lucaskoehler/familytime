@@ -39,7 +39,8 @@ app.get<{ Querystring: { from: string; days: number } }>('/api/plan', {
     return reply.code(400).send({ message: 'Dieser Tag liegt außerhalb des Kalenders.' }) as never;
   }
   const dates = Array.from({ length: days }, (_, i) => addDays(from, i));
-  const oldest = Math.max(0, ...s.children.map((c) => (Date.parse(`${from}T00:00:00Z`) - Date.parse(`${c}-15T00:00:00Z`)) / 31_557_600_000));
+  // Ohne Angaben für Kleinkinder aussuchen
+  const oldest = !s.children.length ? 3 : Math.max(0, ...s.children.map((c) => (Date.parse(`${from}T00:00:00Z`) - Date.parse(`${c}-15T00:00:00Z`)) / 31_557_600_000));
   const homeCell = cell(s.home.lat, s.home.lon);
 
   const [cal, act] = await Promise.all([calendarDays(from, dates.at(-1)!), loadActivities({ settings: s, dates, oldest })]);

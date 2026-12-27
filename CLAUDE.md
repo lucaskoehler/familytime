@@ -29,5 +29,6 @@ Selbstgehostete Familien-App für Lucas' Homelab: Tageskalender mit Wetter und k
 
 - emsland.com nicht auslesen: `robots.txt` sperrt die Ergebnisseiten. Die offene Schnittstelle liefert dieselben Termine.
 - Merkmale der Datenquelle sind unzuverlässig: „kostenfrei“ und „kostenpflichtig“ stehen oft gleichzeitig drin, die Kategorie „Familie, Kinder und Jugendliche“ klebt auch an Weinabenden. Neue Ausreißer als Testfall in `tests/planner.test.ts` aufnehmen.
+- Das Repo ist öffentlich: keine Namen, Geburtsdaten, Adressen oder Zugangsdaten in Code, Tests oder Demo-Daten. Persönliches gehört in `data/`.
 - Heller Modus, Farben über die Tokens in `web/src/app.css`, Tippflächen mindestens 36 px, höchstens ein gefüllter Button pro Ansicht.
 - Vor dem Commit: `npm run check && npm test`, bei Änderungen an der Oberfläche `tests/smoke.mjs` gegen den Demo-Modus. Version in `package.json`.

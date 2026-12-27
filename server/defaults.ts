@@ -3,7 +3,7 @@ import type { Settings } from '../shared/types.ts';
 export const DEFAULT_SETTINGS: Settings = {
   home: { name: 'Meppen', lat: 52.6906, lon: 7.291 },
   radiusKm: 30,
-  children: ['2023-06', '2026-04'],
+  children: [],
   sources: { events: true, pois: true, places: true },
   hidden: [],
   calendar: { mode: 'off', username: '', icsUrls: [], available: [], selected: [] },

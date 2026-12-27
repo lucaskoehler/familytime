@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest';
 import type { Activity, CalEvent, HourWeather } from '../shared/types.ts';
 import { eventsFromIcs, toIcs } from '../server/calendar.ts';
 import { highlights, freeRanges, headline, planDay, visit } from '../server/planner.ts';
-import { kidScore, minAge, settingOf } from '../server/sources/classify.ts';
-import { isRegular, mergeSame, openings, spread } from '../server/sources/destinationOne.ts';
+import { kidScore, minAge, placeMinAge, settingOf } from '../server/sources/classify.ts';
+import { closed, isRegular, mergeSame, openings, spread } from '../server/sources/destinationOne.ts';
 import { dropDoubles } from '../server/sources/index.ts';
 import { findDates, fromPost } from '../server/sources/waslosin.ts';
 import { hoursOn } from '../server/sources/ownPlaces.ts';
@@ -172,6 +172,15 @@ describe('Eignung für die Kinder', () => {
     expect(kidScore(r('Kindertheater', { features: ['abgesagt'] }), 3)).toBe(0);
     expect(minAge('Für Kinder von 0-3 Jahren')).toBe(0);
   });
+  it('erkennt Altersgrenzen von Ausflugszielen auch in Preislisten', () => {
+    const digger = 'Grundpreise Bagger:\n15 Min. Minibagger 19,50 € (ab 6 Jahren)\n21-Tonnen-Bagger 39,00 € (ab 14 Jahren)\nAb 21 Personen 52,00 €';
+    expect(placeMinAge(r('Baggerpark', { text: 'Ein Kindheitstraum wird wahr.' }), digger)).toBe(6);
+    expect(placeMinAge(r('Baggerpark', { features: ['für Kinder (3-6 Jahre)'] }), digger)).toBeUndefined();
+    expect(placeMinAge(r('Trampolinhalle', { text: 'Kinder ab 6 Jahren, Jugendliche und Erwachsene' }))).toBe(6);
+    // Tarife sind keine Altersgrenzen
+    expect(placeMinAge(r('Hallenbad'), 'Erwachsene: 3,00 €\nKinder von 4-17 Jahren: 1,50 €\nKinder unter 4 Jahren: frei')).toBeUndefined();
+    expect(placeMinAge(r('Theaterhaus', { text: 'Kinder im Alter von 0 – 12 Jahren' }))).toBe(0);
+  });
   it('unterscheidet drinnen und draußen', () => {
     expect(settingOf(r('Weihnachtsmarkt', { features: ['Open Air', 'für jedes Wetter'] }))).toBe('outdoor');
     expect(settingOf(r('Basteln', { features: ['Schlechtwetterangebot'] }))).toBe('indoor');
@@ -179,6 +188,14 @@ describe('Eignung für die Kinder', () => {
 });
 
 describe('Datenquellen', () => {
+  it('beachtet Ruhetage und Saison, auch wenn die Zeiten „täglich“ sagen', () => {
+    const season = 'In der Saison täglich von 11:00 - 18:00 Uhr geöffnet.';
+    expect(closed('2026-12-30', 'Montag, Dienstag', season)).toBe(true);
+    expect(closed('2027-05-05', 'Montag, Dienstag', season)).toBe(false);
+    expect(closed('2027-05-04', 'Montag, Dienstag', season)).toBe(true);
+    expect(closed('2026-12-30', 'jeden 1. Mittwoch im Monat')).toBe(false);
+    expect(closed('2026-12-30')).toBe(false);
+  });
   it('versteht verkürzte Zeitzonen, ganztägige und mehrtägige Einträge', () => {
     expect(spread('2026-12-27T10:00:00+01', '2026-12-27T19:00:00+01', false)).toEqual({ '2026-12-27': { start: 600, end: 1140, fixed: false } });
     expect(spread('2026-12-27T00:00:00+01', '2026-12-28T00:00:00+01', false)['2026-12-27'].timeUnknown).toBe('time');

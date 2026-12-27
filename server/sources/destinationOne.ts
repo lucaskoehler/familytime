@@ -1,7 +1,7 @@
 import type { Activity, Category, Occurrence, Setting, SourceState } from '../../shared/types.ts';
 import { getJson } from '../http.ts';
 import { addDays, holiday, local, midnight, monday, TZ, weekday } from '../time.ts';
-import { categoryOf, kidScore, minAge, type RawInfo, settingOf } from './classify.ts';
+import { categoryOf, kidScore, minAge, placeMinAge, type RawInfo, settingOf } from './classify.ts';
 import type { ActivitySource, SourceContext } from './types.ts';
 
 /**
@@ -218,6 +218,15 @@ export function openings(list: Interval[], date: string): Occurrence[] {
   return out;
 }
 
+/** Angaben, die den hinterlegten Zeiten widersprechen: Ruhetage und „in der Saison“ (dann nur April bis Oktober) */
+export function closed(date: string, dayoff = '', notes = ''): boolean {
+  const month = Number(date.slice(5, 7));
+  if (/\bin der saison\b|saisonbetrieb/i.test(notes) && (month < 4 || month > 10)) return true;
+  // „jeden 1. Montag im Monat“ ist kein wöchentlicher Ruhetag
+  if (/\d|erste|letzte|außer|monat/i.test(dayoff)) return false;
+  return new RegExp(`\\b${['Sonntag', 'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag'][weekday(date)]}`, 'i').test(dayoff);
+}
+
 const MONTH = new Intl.DateTimeFormat('de-DE', { month: 'long', year: 'numeric', timeZone: TZ });
 
 export const pois: ActivitySource = {
@@ -235,18 +244,21 @@ export const pois: ActivitySource = {
       const family = i.features.some((f) => /Kinderferienland|Kinderspielecke|für Kinder \((0-3|3-6|jedes)/.test(f));
       if (rule.needsFamily && !family) continue;
       if (rule.needsHours && !i.timeIntervals.length) continue;
+      const age = placeMinAge(info(i), text(i, 'PRICE_INFO'));
+      if (age !== undefined && age > Math.max(ctx.oldest, 1)) continue;
       const setting: Setting = rule.setting === 'indoor' && i.categories.includes('Freibad') ? 'indoor' : rule.setting;
       const a: Activity = {
         ...b, place: undefined, source: 'pois', kind: 'ort', setting, category: rule.category,
         kidScore: rule.score + (family ? 8 : 0), occurrences: {},
       };
+      if (age) a.hints.push(`Ab ${age} ${age === 1 ? 'Jahr' : 'Jahren'}`);
       if (rule.needsHours && i.changed) a.hints.push(`Öffnungszeiten laut Eintrag, Stand ${MONTH.format(parseDate(i.changed))}`);
       for (const d of ctx.dates) {
         const m = Number(d.slice(5, 7));
         if (rule.summer && (m < 5 || m > 9)) continue;
         if (rule.needsHours) {
           // An Feiertagen gelten die Wochenzeiten nicht verlässlich
-          if (holiday(d)) continue;
+          if (holiday(d) || closed(d, text(i, 'dayoff'), text(i, 'openings'))) continue;
           const o = openings(i.timeIntervals, d);
           if (o.length) a.occurrences[d] = o;
         } else {

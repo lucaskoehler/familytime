@@ -72,6 +72,7 @@ export function InfoView() {
           <li>Nur was im Umkreis liegt{s && ` (${s.radiusKm} km um ${s.home.name})`} und für kleine Kinder passt.</li>
           <li>Zuerst kommt, was samt Fahrt in eine freie Lücke im Kalender passt (8 bis 18 Uhr). Was sich mit einem Termin überschneidet, steht rötlich dahinter. In den Einstellungen lässt es sich ausblenden.</li>
           <li>Ideen für draußen fallen weg, wenn es dort zu nass, zu kalt oder zu stürmisch wird. Drinnen geht immer.</li>
+          <li>Angebote mit einem Mindestalter fallen weg, wenn alle Kinder jünger sind.</li>
           <li>Von den vielen Spielplätzen erscheinen je Tag drei.</li>
         </ul>
         <ul className="space-y-2" aria-label="Bedeutung der Symbole">

@@ -16,6 +16,22 @@ export function minAge(text: string): number | undefined {
   return m ? Number(m[1]) : undefined;
 }
 
+const ages = (text: string): number[] => [
+  ...[...text.matchAll(/\bab\s+(\d{1,2})\s*(?:jahre|j\.)/gi)].map((m) => Number(m[1])),
+  ...[...text.matchAll(/(\d{1,2})\s*(?:-|–|bis|und)\s*\d{1,2}\s*(?:jahre|j\.)/gi)].map((m) => Number(m[1])),
+];
+
+/**
+ * Ab welchem Alter ein Ausflugsziel überhaupt etwas bietet. Es zählt das jüngste genannte Angebot.
+ * In Preislisten nur, wenn dort Angebote stehen: „Kinder 4–17 Jahre 1,50 €“ neben „Erwachsene“ ist ein Tarif, keine Grenze.
+ */
+export function placeMinAge(r: RawInfo, prices = ''): number | undefined {
+  if (r.features.some((f) => /für Kinder \((0-3|3-6|jedes)/.test(f)) || /kleinkind|krabbel|die kleinsten|für die kleinen/i.test(r.text)) return undefined;
+  const offers = /erwachsene|eintritt|\bfrei\b|unter \d|tageskarte/i.test(prices) ? '' : prices;
+  const all = ages(`${r.title} ${r.text} ${offers}`).filter((a) => a < 19);
+  return all.length ? Math.min(...all) : undefined;
+}
+
 /** 0 = nicht vorschlagen, sonst je höher, desto passender */
 export function kidScore(r: RawInfo, oldest: number): number {
   if (has(r.features, 'abgesagt') || /abgesagt|ausverkauft/i.test(r.title)) return 0;

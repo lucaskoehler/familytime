@@ -38,6 +38,7 @@ Selbstgehostete Familien-App für Lucas' Homelab: Tageskalender mit Wetter und k
 - waslosin.de ist ein Nachrichtenportal: `waslosin.ts` liest Datum und Uhrzeit aus dem Anreißer. Nur Titel, Termin und Link zeigen, nie Artikeltext. Fehlgriffe als Testfall aufnehmen.
 - emsland.com nicht auslesen: `robots.txt` sperrt die Ergebnisseiten. Die offene Schnittstelle liefert dieselben Termine.
 - Merkmale der Datenquelle sind unzuverlässig: „kostenfrei“ und „kostenpflichtig“ stehen oft gleichzeitig drin, die Kategorie „Familie, Kinder und Jugendliche“ klebt auch an Weinabenden. Neue Ausreißer als Testfall in `tests/planner.test.ts` aufnehmen.
+- Altersgrenze: `minAge()` für Veranstaltungen, `placeMinAge()` für Ausflugsziele (liest auch Preislisten, aber keine Tarife). Maßstab ist das älteste Kind aus den Einstellungen, ohne Angabe 3 Jahre.
 - Das Repo ist öffentlich: keine Namen, Geburtsdaten, Adressen oder Zugangsdaten in Code, Tests oder Demo-Daten. Persönliches gehört in `data/`.
 - Heller Modus, Farben über die Tokens in `web/src/app.css`, Tippflächen mindestens 44 px am Handy, höchstens ein gefüllter Button pro Ansicht.
 - Vor dem Commit: `npm run check && npm test`, bei Änderungen an der Oberfläche `tests/smoke.mjs` gegen den Demo-Modus. Version in `package.json`.

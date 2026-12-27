@@ -14,8 +14,12 @@ await page.clock.setFixedTime('2026-12-27T08:20:00+01:00');
 const nav = (name) => page.getByRole('button', { name, exact: true });
 const width = () => page.evaluate(() => document.documentElement.scrollWidth);
 
+// Erste Antwort verzögern: solange steht der Platzhalter da
+await page.route('**/api/plan*', async (r) => { await new Promise((ok) => setTimeout(ok, 800)); await r.continue(); }, { times: 1 });
 await page.goto(url);
+await page.getByRole('status', { name: 'Wird geladen' }).waitFor();
 await page.getByRole('heading', { name: 'Besonderes heute' }).waitFor();
+assert.equal(await page.getByRole('status', { name: 'Wird geladen' }).count(), 0);
 const heads = await page.locator('main h2').allInnerTexts();
 assert(heads.indexOf('Besonderes heute') < heads.indexOf('Geht immer wieder'), 'Besonderes steht zuerst');
 await page.getByRole('heading', { name: 'Nachmittags Regen, sonst trocken' }).waitFor();

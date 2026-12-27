@@ -1,10 +1,11 @@
-import { Alert, Button, Skeleton, ToggleButton, ToggleButtonGroup } from '@heroui/react';
+import { Alert, Button, ToggleButton, ToggleButtonGroup } from '@heroui/react';
 import { ChevronLeft, ChevronRight, Info, Settings } from 'lucide-react';
 import { useState } from 'react';
 import type { DayPlan, PlanResponse, Suggestion } from '../../../../shared/types.ts';
 import { api, forgetPlans, type SettingsResponse, usePlan } from '../../api.ts';
 import { DayHead, DaySummary } from '../../components/DaySummary.tsx';
 import { IdeaDrawer } from '../../components/IdeaDrawer.tsx';
+import { Loading } from '../../components/Loading.tsx';
 import { EventList, IdeaList, WeekendGrid } from '../../components/Timeline.tsx';
 import { addDays, dayLong, dayName, saturday, todayLocal } from '../../format.ts';
 
@@ -126,15 +127,5 @@ function Notices({ plan }: { plan: PlanResponse }) {
         </li>
       ))}
     </ul>
-  );
-}
-
-function Loading({ weekend }: { weekend: boolean }) {
-  return (
-    <div role="status" aria-label="Wird geladen" className={weekend ? 'grid grid-cols-2 gap-3' : 'space-y-6'}>
-      {(weekend ? [1, 2] : [1]).map((n) => (
-        <div key={n} className="space-y-4"><Skeleton className={`rounded-[28px] ${weekend ? 'h-32' : 'h-64'}`} /><Skeleton className="h-24 rounded-2xl" /><Skeleton className="h-24 rounded-2xl" /></div>
-      ))}
-    </div>
   );
 }

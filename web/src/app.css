@@ -33,7 +33,12 @@ h1, h2, h3 { text-wrap: balance; }
 .drop { animation: fall 0.9s linear infinite; }
 .flake { animation: flake 3.4s linear infinite; }
 .sails { transform-box: view-box; transform-origin: 132px 40px; animation: sails var(--turn, 24s) linear infinite; }
-@media (prefers-reduced-motion: reduce) { .drop, .flake, .sails { animation: none; } }
+/* Laden: erst nach einem Moment einblenden, sonst blitzt es bei schnellen Antworten */
+@keyframes appear { from { opacity: 0; } }
+.loading { animation: appear 0.25s 0.15s both; }
+.loading .skeleton { --surface-tertiary: rgb(255 255 255 / 0.6); }
+.loading li .skeleton { background: var(--default); }
+@media (prefers-reduced-motion: reduce) { .drop, .flake, .sails, .loading, .loading .skeleton::after { animation: none; } }
 
 /* Umschalter: Spur mit einer hellen Marke darin */
 .toggle-button-group { padding: 3px; border-radius: 999px; background: var(--default); }

@@ -37,9 +37,9 @@ export function SkyPiece({ sky }: { sky: SkyKind }) {
 }
 
 /** Flaches Land mit Mühle, Hof und Birken. Die Flügel drehen je nach Wind. */
-export function Land({ parts, small = false }: { parts: PartSummary[]; small?: boolean }) {
+export function Land({ parts, small = false, wind = 10 }: { parts: PartSummary[]; small?: boolean; wind?: number }) {
   const snow = parts.some((p) => p.weather?.sky === 'snow' && p.weather.rain >= 0.5);
-  const gust = Math.max(10, ...parts.map((p) => p.weather?.gust ?? 10));
+  const gust = Math.max(wind, ...parts.map((p) => p.weather?.gust ?? 10));
   const [back, front, dark] = snow ? ['#e8f0f3', '#ffffff', '#4a6a6c'] : ['#8db598', '#5f9a78', '#1f5648'];
   return (
     <svg viewBox="0 0 800 90" preserveAspectRatio="xMidYMax slice" className={`-mt-1 block w-full ${small ? 'h-8' : 'aspect-[800/90] min-h-11'}`} aria-hidden="true" style={{ '--turn': `${Math.max(3, 420 / gust)}s` } as CSSProperties}>

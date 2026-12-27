@@ -1,5 +1,5 @@
 import { Button, Drawer } from '@heroui/react';
-import { Car, Clock, CloudSun, Euro, ExternalLink, EyeOff, Info, MapPin } from 'lucide-react';
+import { CalendarX2, Car, Clock, CloudSun, Euro, ExternalLink, EyeOff, Info, MapPin } from 'lucide-react';
 import { type ReactNode, useEffect, useState } from 'react';
 import type { CalendarInfo, Suggestion } from '../../../shared/types.ts';
 import { dayLong, dayName, span, when } from '../format.ts';
@@ -33,8 +33,9 @@ export function IdeaDrawer({ idea, calendars, onClose, onSaved, onHide }: { idea
                   <Row icon={<Clock size={20} aria-hidden />}>
                     {dayName(s.date)}, {dayLong(s.date)}<br />
                     {when(s, true).replace(/^offen/, 'Geöffnet')}
-                    {!s.fixed && s.timeUnknown !== 'time' && <span className="block text-sm text-muted">Passt bei euch {span(s.start, s.end)}</span>}
+                    {!s.clash && !s.fixed && s.timeUnknown !== 'time' && <span className="block text-sm text-muted">Passt bei euch {span(s.start, s.end)}</span>}
                   </Row>
+                  {s.clash && <Row icon={<CalendarX2 size={20} aria-hidden />}>Überschneidet sich mit „{s.clash.title}“{s.clash.end - s.clash.start < 1440 && `, ${span(s.clash.start, s.clash.end)}`}</Row>}
                   <Row icon={<MapPin size={20} aria-hidden />}>{[...new Set([s.place, s.street, s.city])].filter(Boolean).join(', ')}</Row>
                   {s.km >= 2 && <Row icon={<Car size={20} aria-hidden />}>Etwa {s.minutes} Minuten Fahrt ({s.km} km Luftlinie)</Row>}
                   {s.price && <Row icon={<Euro size={20} aria-hidden />}>{s.price}</Row>}

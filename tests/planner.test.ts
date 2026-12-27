@@ -93,10 +93,19 @@ describe('Tagesplan', () => {
     const two = (fixed: boolean) => ({ occurrences: { '2027-01-09': [{ start: 660, end: 720, fixed }, { start: 900, end: 1020, fixed }] } });
     expect(ideas(plan({ activities: [act('Oper', two(true)), act('Halle', { kind: 'ort', ...two(false) })] }))).toEqual(['Oper', 'Oper', 'Halle']);
   });
-  it('lässt weg, was mit einem Termin kollidiert', () => {
+  it('stellt nach hinten, was mit einem Termin kollidiert, und nennt ihn', () => {
     const show = act('Theater', { occurrences: { '2027-01-09': [{ start: 900, end: 960, fixed: true }] } });
-    expect(ideas(plan({ activities: [show], events: [ev(14.5, 16)] }))).toEqual([]);
-    expect(ideas(plan({ activities: [show], events: [ev(10, 11)] }))).toEqual(['Theater']);
+    const late = act('Fest', { occurrences: { '2027-01-09': [{ start: 1020, end: 1080, fixed: true }] } });
+    const d = plan({ activities: [show, late], events: [ev(14.5, 16, { title: 'Besuch' })] });
+    expect(d.ideas.map((s) => [s.title, s.clash?.title])).toEqual([['Fest', undefined], ['Theater', 'Besuch']]);
+    expect(plan({ activities: [show], events: [ev(10, 11)] }).ideas[0].clash).toBeUndefined();
+  });
+  it('zeigt auch an vollen Tagen, was immer geht, aber nicht was schon geplant ist', () => {
+    const bad = act('Hallenbad', { kind: 'ort', setting: 'indoor', category: 'baden', occurrences: { '2027-01-09': [{ start: 600, end: 1080, fixed: false }] } });
+    const zoo = act('Zoo Musterstadt', { ...bad, id: 'zoo', title: 'Zoo Musterstadt', own: true });
+    const d = plan({ activities: [bad, zoo], events: [ev(10, 16, { title: 'Zoo mit Freunden' }), ev(16, 17)] });
+    expect(d.ideas.map((s) => [s.title, s.clash?.title])).toEqual([['Hallenbad', 'Zoo mit Freunden']]);
+    expect(ideas(plan({ activities: [act('Fest')], events: [ev(10, 11, { title: 'Fest' })] }))).toEqual([]);
   });
   it('zeigt bei gutem Wetter auch Drinnen, bei Regen nichts für draußen', () => {
     const activities = [act('Halle', { setting: 'indoor' }), act('Markt'), act('Unklar', { setting: 'unknown' }), act('Zoo', { setting: 'mixed' })];

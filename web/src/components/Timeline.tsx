@@ -1,5 +1,5 @@
 import { Button } from '@heroui/react';
-import { House, type LucideIcon, Trees } from 'lucide-react';
+import { CalendarX2, House, type LucideIcon, Trees } from 'lucide-react';
 import type { ReactNode } from 'react';
 import type { CalEvent, DayPlan, Suggestion } from '../../../shared/types.ts';
 import { dayShort, dayWeek, hm, isAnytime, span, when, where } from '../format.ts';
@@ -61,20 +61,29 @@ const DateCol = ({ s }: { s: Suggestion }) => (
   </time>
 );
 
+/** Steht einmal vor allem, was sich mit einem Termin überschneidet */
+const Clash = ({ narrow }: { narrow: boolean }) => (
+  <p className={`flex items-start gap-2 border-b border-separator bg-surface-secondary text-sm leading-snug ${narrow ? 'px-3 py-2' : 'px-3.5 py-2.5'}`}>
+    <CalendarX2 size={16} className="mt-px shrink-0" aria-hidden />Überschneidet sich mit euren Terminen
+  </p>
+);
+
 export function IdeaRows({ items, narrow = false, ahead = false, onOpen }: { items: Suggestion[]; narrow?: boolean; ahead?: boolean; onOpen: Open }) {
   return (
     <ul className="divide-y divide-separator overflow-hidden rounded-2xl bg-surface">
-      {items.map((s) => (
+      {items.map((s, i) => (
         <li key={`${s.id}-${s.date}-${s.open[0]}`}>
+          {!ahead && s.clash && !items[i - 1]?.clash && <Clash narrow={narrow} />}
           <button type="button" onClick={() => onOpen(s)}
             className={`flex w-full cursor-pointer text-left hover:bg-surface-secondary focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent ${narrow ? 'px-3 py-2.5' : 'min-h-14 items-start gap-3 px-3.5 py-3'}`}>
             {!narrow && (ahead ? <DateCol s={s} /> : <Time s={s} />)}
             <span className="block min-w-0 flex-1">
-              <span lang="de" className={`block leading-snug font-semibold hyphens-auto [overflow-wrap:anywhere] ${narrow ? 'line-clamp-3 text-sm' : 'line-clamp-2'}`}>{s.title}</span>
+              <span lang="de" className={`block leading-snug font-semibold hyphens-auto [overflow-wrap:anywhere] ${s.clash ? 'text-muted' : ''} ${narrow ? 'line-clamp-3 text-sm' : 'line-clamp-2'}`}>{s.title}</span>
               <span className="mt-0.5 flex items-end justify-between gap-1 text-sm leading-snug text-muted">
                 <span>{narrow ? <><span className="whitespace-nowrap">{when(s).replace(/^offen /, '')}</span><br />{where(s)}</> : ahead ? `${when(s)}, ${where(s)}` : where(s)}</span>
                 {narrow && <SettingBadge setting={s.setting} small />}
               </span>
+              {ahead && s.clash && <span className="mt-1 flex items-start gap-1.5 text-sm leading-snug text-[#8a4b12]"><CalendarX2 size={15} className="mt-px shrink-0" aria-hidden />Überschneidet sich</span>}
             </span>
             {!narrow && <span className="self-center"><SettingBadge setting={s.setting} /></span>}
           </button>
@@ -88,7 +97,7 @@ export function IdeaRows({ items, narrow = false, ahead = false, onOpen }: { ite
 function NoIdeas({ narrow = false }: { narrow?: boolean }) {
   return (
     <p className={`rounded-2xl border border-dashed border-border text-sm ${narrow ? 'p-3' : 'px-4 py-3.5'}`}>
-      Nichts passt zu Wetter und Zeit. <a href="#einstellungen" className="font-semibold text-accent underline underline-offset-2">Umkreis vergrößern</a>
+      Zum Wetter passt gerade nichts, das offen hat. <a href="#einstellungen" className="font-semibold text-accent underline underline-offset-2">Umkreis vergrößern</a>
     </p>
   );
 }

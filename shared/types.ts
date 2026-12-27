@@ -60,6 +60,8 @@ export interface Suggestion extends Omit<Activity, 'occurrences' | 'kidScore'> {
   reason: string;
   /** Gibt es nur an diesem Tag oder für kurze Zeit; steht vor allem, was immer geht */
   special: boolean;
+  /** Kollidiert mit diesem Termin: steht hinten und wird gekennzeichnet */
+  clash?: { title: string; start: number; end: number };
   /** Gehört zur kurzen Auswahl für die Wochenendansicht */
   top: boolean;
 }

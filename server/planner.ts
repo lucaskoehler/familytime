@@ -58,16 +58,34 @@ export function visit(o: Occurrence, gap: Range, part: Range, drive: number): Ra
 
 interface Candidate { s: Suggestion; score: number }
 
+/** Der Termin, der im Weg ist */
+function clashWith(events: CalEvent[], from: number, to: number): Suggestion['clash'] {
+  const busy = events.filter((e) => e.busy);
+  const e = busy.find((x) => x.start < to && x.end > from) ?? busy[0];
+  return e && { title: e.title, start: e.start, end: e.end };
+}
+
+/** Schon geplant: steht als Termin im Kalender, von hier eingetragen oder von Hand („Zoo mit Freunden“) */
+function isSame(e: CalEvent, a: Activity): boolean {
+  const t = e.title.toLowerCase(), name = a.title.toLowerCase();
+  return t.includes(name) || (!!a.own && t.includes(name.split(' ')[0]));
+}
+
 export function planDay(p: PlanInput): DayPlan {
   const isToday = p.date === p.now.date;
   const isPast = p.date < p.now.date;
   const startAt = isPast ? 24 * 60 : isToday ? Math.max(DAY_START, Math.ceil(p.now.min / 15) * 15) : DAY_START;
   const over = isPast || startAt > DAY_END - MIN_GAP;
-  const slots = (over ? [] : freeRanges(p.events, startAt)).flatMap((gap) =>
+  const split = (gaps: Range[]) => gaps.flatMap((gap) =>
     PARTS.map((part) => ({ gap, from: Math.max(gap.from, part.from), to: Math.min(gap.to, part.to) })).filter((s) => s.to - s.from >= MIN_GAP));
+
+  const slots = split(over ? [] : freeRanges(p.events, startAt));
+  /** Der Tag, als gäbe es keine Termine */
+  const open = split(over ? [] : [{ from: startAt, to: DAY_END }]);
 
   const found: Candidate[] = [];
   for (const a of p.activities) {
+    if (p.events.some((e) => isSame(e, a))) continue;
     const dist = km(p.home, a);
     const drive = driveMinutes(dist);
     const today = a.occurrences[p.date] ?? [];
@@ -77,23 +95,28 @@ export function planDay(p: PlanInput): DayPlan {
     const mine: Candidate[] = [];
     for (const o of today) {
       // Tagesteile, in denen Kalender und Wetter passen; der beste, bei Gleichstand der früheste
-      const options = slots.flatMap((slot) => {
+      const options = (list: typeof slots) => list.flatMap((slot) => {
         const v = visit(o, slot.gap, slot, drive);
         const w = v && rate(hoursIn(p.weatherAt(a), v.from, v.to), a.setting, summer);
         return v && w && w.fit !== 'schlecht' ? [{ v, w }] : [];
       });
-      const best = options.find((x) => x.w.fit === 'gut') ?? options[0];
+      const pick = (l: ReturnType<typeof options>) => l.find((x) => x.w.fit === 'gut') ?? l[0];
+      const fits = pick(options(slots));
+      const best = fits ?? pick(options(open));
       if (!best) continue;
+      const clash = fits ? undefined : clashWith(p.events, best.v.from - drive, best.v.to + drive);
       const { occurrences: _o, kidScore, ...rest } = a;
       mine.push({
         score: kidScore + (special ? 28 : shuffle(a.id, p.date) * 10) + (best.w.fit === 'gut' ? 10 : 0) - dist * 0.5
-          - (a.kind === 'ort' && p.shown?.has(a.id) ? 30 : 0),
+          - (clash ? 60 : 0) - (a.kind === 'ort' && p.shown?.has(a.id) ? 30 : 0),
         s: {
           ...rest, date: p.date, score: 0, km: Math.round(dist), minutes: drive, start: best.v.from, end: best.v.to, open: [o.start, o.end], hours, fixed: o.fixed,
-          timeUnknown: o.timeUnknown, special, top: false, ...best.w, hints: holiday(p.date) && a.kind === 'ort' && !a.own ? [...a.hints, 'Feiertag: offen?'] : a.hints,
+          timeUnknown: o.timeUnknown, special, clash, top: false, ...best.w, hints: holiday(p.date) && a.kind === 'ort' && !a.own ? [...a.hints, 'Feiertag: offen?'] : a.hints,
         },
       });
     }
+    // Passt eine Öffnungszeit, interessieren die anderen nicht
+    mine.sort((x, y) => Number(!!x.s.clash) - Number(!!y.s.clash));
     // Vorstellungen einzeln zeigen, Orte mit Mittagspause nur einmal
     found.push(...(mine.every((c) => c.s.fixed) ? mine : mine.slice(0, 1)));
   }
@@ -119,7 +142,7 @@ export function planDay(p: PlanInput): DayPlan {
     date: p.date, isToday, isPast, over, holiday: holiday(p.date), parts,
     events: p.events.map((e) => ({ ...e, past: isPast || (isToday && !e.allDay && e.end <= p.now.min) }))
       .sort((a, b) => Number(b.allDay) - Number(a.allDay) || a.start - b.start || a.end - b.end),
-    ideas: kept.map((c, rank) => ({ s: c.s, rank })).sort((a, b) => Number(b.s.special) - Number(a.s.special) || sortTime(a.s) - sortTime(b.s) || a.rank - b.rank).map((x) => x.s),
+    ideas: kept.map((c, rank) => ({ s: c.s, rank })).sort((a, b) => Number(b.s.special) - Number(a.s.special) || Number(!!a.s.clash) - Number(!!b.s.clash) || sortTime(a.s) - sortTime(b.s) || a.rank - b.rank).map((x) => x.s),
     headline: isPast ? 'Schon vorbei' : headline(parts, over),
   };
 }
@@ -143,7 +166,7 @@ export function highlights(days: DayPlan[], skip: Set<string>, max = 5): Suggest
     .sort((a, b) => a.date.localeCompare(b.date) || sortTime(a) - sortTime(b));
 }
 
-/** Besonderes zuerst, dann nach Beginn; was keine Uhrzeit hat, kommt ans Ende seiner Gruppe */
+/** Besonderes zuerst, darin was frei passt vor Überschneidungen, dann nach Beginn; was keine Uhrzeit hat, kommt ans Ende seiner Gruppe */
 const sortTime = (s: Suggestion) => (isAnytime(s) ? 24 * 60 : s.open[0]);
 export const isAnytime = (s: Suggestion) => s.timeUnknown === 'time' || (s.kind === 'ort' && s.setting === 'outdoor' && s.category === 'spielen');
 

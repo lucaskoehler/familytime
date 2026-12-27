@@ -70,7 +70,7 @@ export function InfoView() {
       <Section title="So entstehen die Ideen">
         <ul className="list-disc space-y-1.5 pl-5">
           <li>Nur was im Umkreis liegt{s && ` (${s.radiusKm} km um ${s.home.name})`} und für kleine Kinder passt.</li>
-          <li>Es muss samt Fahrt in eine freie Lücke im Kalender passen.</li>
+          <li>Zuerst kommt, was samt Fahrt in eine freie Lücke im Kalender passt (8 bis 18 Uhr). Was sich mit einem Termin überschneidet, steht gekennzeichnet dahinter.</li>
           <li>Ideen für draußen fallen weg, wenn es dort zu nass, zu kalt oder zu stürmisch wird. Drinnen geht immer.</li>
           <li>Von den vielen Spielplätzen erscheinen je Tag drei.</li>
         </ul>

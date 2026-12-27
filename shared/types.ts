@@ -43,16 +43,19 @@ export interface Activity {
 export interface Suggestion extends Omit<Activity, 'occurrences' | 'kidScore'> {
   km: number;
   minutes: number;
-  /** Vorgeschlagene Besuchszeit, passend zur Lücke im Kalender */
+  /** Ab wann es bei euch passt: nach Terminen, Fahrt und Wetter */
   start: number;
   end: number;
-  /** Öffnungszeit bzw. Dauer der Veranstaltung */
+  /** Beginn und Ende der Veranstaltung bzw. des Öffnungsblocks */
   open: [number, number];
+  /** Alle Öffnungsblöcke des Tages */
+  hours: [number, number][];
   fixed: boolean;
   timeUnknown?: 'time' | 'end';
-  part: PartKey;
   fit: Fit;
   reason: string;
+  /** Gehört zur kurzen Auswahl für die Wochenendansicht */
+  top: boolean;
 }
 
 export interface CalEvent {
@@ -65,6 +68,7 @@ export interface CalEvent {
   color?: string;
   calendar?: string;
   busy: boolean;
+  past?: boolean;
 }
 
 export interface HourWeather {
@@ -96,13 +100,7 @@ export interface PartSummary {
   from: number;
   to: number;
   weather: PartWeather | null;
-  /** Was in diesem Drittel ansteht: Termin, Idee oder nichts */
-  plan: { type: 'event' | 'idea' | 'free' | 'over'; text: string; id?: string };
 }
-
-export type Segment =
-  | { type: 'event'; from: number; to: number; events: CalEvent[]; past: boolean }
-  | { type: 'free'; from: number; to: number; part: PartKey; suggestions: Suggestion[] };
 
 export interface DayPlan {
   date: string;
@@ -112,9 +110,10 @@ export interface DayPlan {
   holiday?: string;
   headline: string;
   parts: PartSummary[];
-  allDay: CalEvent[];
-  segments: Segment[];
-  more: Suggestion[];
+  /** Alle Termine des Tages, ganztägige zuerst */
+  events: CalEvent[];
+  /** Alle passenden Aktivitäten, nach Uhrzeit sortiert */
+  ideas: Suggestion[];
 }
 
 export type SourceState = 'ok' | 'stale' | 'error' | 'off';

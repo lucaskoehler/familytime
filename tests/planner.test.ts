@@ -4,6 +4,8 @@ import { eventsFromIcs } from '../server/calendar.ts';
 import { freeRanges, headline, planDay, visit } from '../server/planner.ts';
 import { kidScore, minAge, settingOf } from '../server/sources/classify.ts';
 import { openings, spread } from '../server/sources/destinationOne.ts';
+import { dropDoubles } from '../server/sources/index.ts';
+import { findDates, fromPost } from '../server/sources/waslosin.ts';
 import { hoursOn } from '../server/sources/ownPlaces.ts';
 import { DEFAULT_SETTINGS } from '../server/defaults.ts';
 import { holiday, midnight, monday } from '../server/time.ts';
@@ -20,7 +22,7 @@ const plan = (o: Partial<Parameters<typeof planDay>[0]> = {}) => planDay({
   date: '2027-01-09', now: { date: '2027-01-05', min: 600 }, events: [], activities: [act('Markt')], home: { name: 'Meppen', lat: 52.69, lon: 7.29 },
   weatherHome: hours(), weatherAt: () => hours(), ...o,
 });
-const ideas = (d: ReturnType<typeof plan>) => [...d.segments.flatMap((s) => (s.type === 'free' ? s.suggestions : [])), ...d.more].map((s) => s.title);
+const ideas = (d: ReturnType<typeof plan>) => d.ideas.map((s) => s.title);
 
 describe('Freie Bereiche', () => {
   it('spart belegte Termine aus und ignoriert ganztägige und „frei“-Termine', () => {
@@ -64,29 +66,50 @@ describe('Wetter entscheidet', () => {
 });
 
 describe('Tagesplan', () => {
-  it('bietet jede Idee nur einmal an und stellt Termine dazwischen', () => {
-    const d = plan({ events: [ev(12, 14)] });
-    expect(d.segments.map((s) => s.type)).toEqual(['free', 'event', 'free']);
-    expect(ideas(d)).toEqual(['Markt']);
-    expect(d.parts[1].plan).toMatchObject({ type: 'event', text: 'Termin' });
+  it('listet Termine: ganztägige zuerst, dann nach Uhrzeit, vergangene markiert', () => {
+    const d = plan({ now: { date: '2027-01-09', min: 13 * 60 }, events: [ev(15, 16, { title: 'B' }), ev(9, 10, { title: 'A' }), ev(0, 24, { title: 'G', allDay: true })] });
+    expect(d.events.map((e) => [e.title, e.past])).toEqual([['G', false], ['A', true], ['B', false]]);
+  });
+  it('listet alle Aktivitäten nach Beginn, ohne Uhrzeit zuletzt', () => {
+    const on = (start: number, end: number, o = {}) => ({ occurrences: { '2027-01-09': [{ start, end, fixed: end - start <= 150, ...o }] } });
+    const d = plan({ activities: [
+      act('Spielplatz', { kind: 'ort', category: 'spielen', ...on(540, 990) }), act('Unklar', on(600, 1080, { timeUnknown: 'time' })),
+      act('Theater', on(900, 960)), act('Bad', on(600, 1080)), act('Markt', on(480, 780)),
+    ] });
+    expect(ideas(d).slice(0, 3)).toEqual(['Markt', 'Bad', 'Theater']);
+    expect(ideas(d).slice(3).sort()).toEqual(['Spielplatz', 'Unklar']);
+  });
+  it('zeigt jede Vorstellung einzeln, einen Ort mit Mittagspause einmal', () => {
+    const two = (fixed: boolean) => ({ occurrences: { '2027-01-09': [{ start: 660, end: 720, fixed }, { start: 900, end: 1020, fixed }] } });
+    expect(ideas(plan({ activities: [act('Oper', two(true)), act('Halle', { kind: 'ort', ...two(false) })] }))).toEqual(['Oper', 'Halle', 'Oper']);
+  });
+  it('lässt weg, was mit einem Termin kollidiert', () => {
+    const show = act('Theater', { occurrences: { '2027-01-09': [{ start: 900, end: 960, fixed: true }] } });
+    expect(ideas(plan({ activities: [show], events: [ev(14.5, 16)] }))).toEqual([]);
+    expect(ideas(plan({ activities: [show], events: [ev(10, 11)] }))).toEqual(['Theater']);
+  });
+  it('zeigt bei gutem Wetter auch Drinnen, bei Regen nichts für draußen', () => {
+    const activities = [act('Halle', { setting: 'indoor' }), act('Markt'), act('Unklar', { setting: 'unknown' }), act('Zoo', { setting: 'mixed' })];
+    expect(ideas(plan({ activities })).sort()).toEqual(['Halle', 'Markt', 'Unklar', 'Zoo']);
+    expect(ideas(plan({ activities, weatherAt: () => hours({ rain: 0.4, prob: 80, code: 61 }) })).sort()).toEqual(['Halle', 'Zoo']);
+  });
+  it('schiebt Draußen-Ziele in den trockenen Tagesteil', () => {
+    const w = hours().map((h) => (h.hour < 14 ? { ...h, rain: 1, prob: 90, code: 61 } : h));
+    expect(plan({ weatherAt: () => w }).ideas[0]).toMatchObject({ title: 'Markt', start: 840 });
   });
   it('schlägt heute nichts Vergangenes vor', () => {
-    const d = plan({ now: { date: '2027-01-09', min: 15 * 60 } });
-    expect(d.segments.every((s) => s.from >= 900)).toBe(true);
-    expect(d.parts[0].plan.type).toBe('over');
-    expect(plan({ now: { date: '2027-01-09', min: 22 * 60 } })).toMatchObject({ over: true, segments: [] });
+    expect(plan({ now: { date: '2027-01-09', min: 15 * 60 } }).ideas[0].start).toBeGreaterThanOrEqual(900);
+    expect(plan({ now: { date: '2027-01-09', min: 22 * 60 } })).toMatchObject({ over: true, ideas: [] });
   });
-  it('zeigt am Wochenende lieber andere Ziele als am Vortag', () => {
-    const ort = (id: string, kidScore: number) => act(id, { kind: 'ort', setting: 'indoor', category: 'spielen', kidScore });
-    const activities = [ort('A', 40), ort('B', 36), ort('C', 32), ort('D', 32)];
-    const first = plan({ activities }), shown = new Set(['A', 'B']);
-    const top = (d: ReturnType<typeof plan>) => d.segments.flatMap((x) => (x.type === 'free' ? x.suggestions.map((s) => s.title) : [])).sort();
-    expect(top(first)).toContain('A');
-    expect(top(plan({ activities, shown }))).toEqual(['C', 'D']);
+  it('wählt am Wochenende lieber andere Ziele als am Vortag', () => {
+    const activities = ['A', 'B', 'C', 'D'].map((id, i) => act(id, { kind: 'ort', setting: 'indoor', category: 'spielen', kidScore: 40 - i * 4 }));
+    const top = (d: ReturnType<typeof plan>) => d.ideas.filter((s) => s.top).map((s) => s.title).sort();
+    expect(top(plan({ activities }))).toContain('A');
+    expect(top(plan({ activities, shown: new Set(['A', 'B']) }))).toEqual(['C', 'D']);
   });
   it('fasst das Wetter in einem Satz zusammen', () => {
     const w = (rain: number) => ({ sky: 'rain' as const, temp: 5, feels: 3, rain, prob: rain ? 80 : 5, gust: 20, label: '' });
-    const p = (key: 'morning' | 'noon' | 'afternoon', rain: number) => ({ key, from: 0, to: 0, weather: w(rain), plan: { type: 'free' as const, text: '' } });
+    const p = (key: 'morning' | 'noon' | 'afternoon', rain: number) => ({ key, from: 0, to: 0, weather: w(rain) });
     expect(headline([p('morning', 0), p('noon', 0), p('afternoon', 2)])).toBe('Nachmittags Regen, sonst trocken');
     expect(headline([p('morning', 0), p('noon', 1), p('afternoon', 2)])).toBe('Nur vormittags trocken, sonst Regen');
   });
@@ -145,6 +168,35 @@ describe('Datenquellen', () => {
     expect(hoursOn(w, '2026-12-31')).toBeNull();
     expect(hoursOn(w, '2027-02-01')).toEqual(['10:00', '17:00']);
     expect(hoursOn(e, '2027-12-24')).toBeNull();
+  });
+});
+
+describe('waslosin.de', () => {
+  const post = (title: string, excerpt: string, date = '2026-12-17') => ({ id: 1, date: `${date}T12:00:00`, link: 'https://x', title: { rendered: title }, excerpt: { rendered: `<p>${excerpt}</p>` } });
+  it('liest Tag und Uhrzeit in den üblichen Schreibweisen', () => {
+    const at = (t: string) => Object.entries(findDates(t, '2026-12-17')).map(([d, o]) => [d, ...o.map((x) => x.start)]);
+    expect(at('Am Samstag, den 13. Februar 2027, um 15:00 Uhr')).toEqual([['2027-02-13', 900]]);
+    expect(at('Am Sonntag, den 17.01.2027 um 19:30 Uhr')).toEqual([['2027-01-17', 1170]]);
+    expect(at('am 29. Dezember 2026. Die Vorstellungen beginnen um 11 und 15 Uhr')).toEqual([['2026-12-29', 660, 900]]);
+    expect(at('Am 5. Januar wird gefeiert')).toEqual([['2027-01-05', 600]]);
+    expect(findDates('Von 11 bis 18 Uhr am 14. Februar 2027', '2026-12-17')['2027-02-14'][0]).toEqual({ start: 660, end: 1080, fixed: false });
+    expect(at('Am 10.12.2026 fiel der Startschuss')).toEqual([]);
+  });
+  it('nimmt Familientermine und lässt Meldungen weg', () => {
+    const a = fromPost(post('Lingen &#8211; Theater präsentiert \u201eAladin &#8211; das Musical\u201c', 'Lingen (pm). Am 13. Februar 2027, um 15:00 Uhr erleben Groß und Klein ein Musical für die ganze Familie.'), 3);
+    expect(a).toMatchObject({ title: 'Aladin – das Musical', city: 'Lingen', setting: 'indoor' });
+    const no = [
+      post('Anmeldeschluss für Kitaplatzvergabe', 'Meppen (pm). Für Kinder endet die Frist am 15. Januar 2027.'),
+      post('Komödie im Theater', 'Meppen (pm). Am 17.01.2027 um 19:00 Uhr.'),
+      post('X-Mas Pool-Party für Kinder', 'Meppen (pm). Am 22. Dezember 2026 von 17.00 bis 20.00 Uhr für Kinder zwischen 8 und 15 Jahren.'),
+      post('Kinderfest in Kapstadt', 'Kapstadt (pm). Am 22. Dezember 2026 für die ganze Familie.'),
+    ];
+    for (const p of no) expect(fromPost(p, 3), p.title.rendered).toBeNull();
+  });
+  it('erkennt doppelte Termine aus beiden Quellen', () => {
+    const day = { '2026-12-29': [{ start: 660, end: 720, fixed: true }] };
+    const list = [act('Die Schneekönigin', { source: 'events', city: 'Lingen (Ems)', occurrences: day }), act('Märchenhafte Oper Schneekönigin', { source: 'waslosin', city: 'Lingen', url: 'https://x', occurrences: day }), act('Puppentheater', { source: 'waslosin', city: 'Lingen', occurrences: day })];
+    expect(dropDoubles(list).map((a) => [a.title, a.url])).toEqual([['Die Schneekönigin', 'https://x'], ['Puppentheater', undefined]]);
   });
 });
 

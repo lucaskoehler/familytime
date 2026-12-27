@@ -30,7 +30,7 @@ export function IdeaDrawer({ idea, onClose, onHide }: { idea: Suggestion | null;
                 <ul className="space-y-3 text-foreground">
                   <Row icon={<Icon size={20} aria-hidden />}>{s.reason}</Row>
                   <Row icon={<Clock size={20} aria-hidden />}>
-                    {when(s).replace(/^offen/, 'Geöffnet')}
+                    {when(s, true).replace(/^offen/, 'Geöffnet')}
                     {!s.fixed && s.timeUnknown !== 'time' && <span className="block text-sm text-muted">Passt bei euch {span(s.start, s.end)}</span>}
                   </Row>
                   <Row icon={<MapPin size={20} aria-hidden />}>{[...new Set([s.place, s.street, s.city])].filter(Boolean).join(', ')}</Row>

@@ -4,7 +4,7 @@ export const DEFAULT_SETTINGS: Settings = {
   home: { name: 'Meppen', lat: 52.6906, lon: 7.291 },
   radiusKm: 30,
   children: [],
-  sources: { events: true, pois: true, places: true },
+  sources: { events: true, waslosin: true, pois: true, places: true },
   hidden: [],
   calendar: { mode: 'off', username: '', icsUrls: [], available: [], selected: [] },
   // Orte, die in keiner offenen Datenquelle stehen. Zeiten: wildlands.nl und emsflower.de, Dezember 2026.

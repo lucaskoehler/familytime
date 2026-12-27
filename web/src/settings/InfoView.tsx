@@ -1,12 +1,12 @@
 import { Button } from '@heroui/react';
-import { CalendarDays, ChevronLeft, CloudSun, ExternalLink, Heart, type LucideIcon, MapPin, Ticket } from 'lucide-react';
+import { CalendarDays, ChevronLeft, CloudSun, ExternalLink, Heart, type LucideIcon, MapPin, Newspaper, Ticket } from 'lucide-react';
 import { type ReactNode, useEffect, useState } from 'react';
 import type { Settings } from '../../../shared/types.ts';
 import { api } from '../api.ts';
 import { SettingBadge } from '../components/Timeline.tsx';
 import { Section } from './SettingsView.tsx';
 
-interface Info { version: string; updated: { activities: number | null; weather: number | null }; settings: Settings }
+interface Info { version: string; updated: { activities: number | null; weather: number | null; waslosin: number | null }; settings: Settings }
 
 const stamp = (t: number | null) => (t ? `Zuletzt geholt: ${new Date(t).toLocaleString('de-DE', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })} Uhr` : 'Seit dem Start noch nicht abgerufen');
 
@@ -39,9 +39,13 @@ export function InfoView() {
       {error && <p role="alert" className="rounded-2xl bg-danger/10 px-4 py-3 text-sm text-danger">{error}</p>}
       <Section title="Quellen">
         <ul className="space-y-5">
-          <Source icon={Ticket} title="Veranstaltungen" href="https://www.emsland.com/veranstaltungen" link="Kalender des Emsland Tourismus">
-            <p>Termine, die Städte, Gemeinden, Vereine und der Emsland Tourismus selbst eintragen. Sie kommen als offene Daten über destination.one.</p>
+          <Source icon={Ticket} title="Kalender der Städte und Gemeinden" href="https://www.emsland.com/veranstaltungen" link="Kalender des Emsland Tourismus">
+            <p>Meppen, Lingen, Haren, Haselünne, Geeste und weitere Orte tragen ihre Termine in eine gemeinsame Datenbank ein, ebenso Vereine und der Emsland Tourismus. Familytime liest deren offene Daten über destination.one.</p>
             <Small>Alle 6 Stunden neu. {info && stamp(info.updated.activities)}</Small>
+          </Source>
+          <Source icon={Newspaper} title="waslosin.de" href="https://www.waslosin.de/" link="Nachrichten aus dem Emsland">
+            <p>Kein Kalender, sondern ein Nachrichtenportal. Familytime sucht in Überschrift und Anreißer der Rubrik „Kultur & Leben“ nach Familienterminen. Weil Tag und Uhrzeit aus dem Text gelesen sind, lohnt ein Blick in den Artikel.</p>
+            <Small>Alle 6 Stunden neu. {info && stamp(info.updated.waslosin)}</Small>
           </Source>
           <Source icon={MapPin} title="Ausflugsziele" href="https://open.destination.one/" link="Offene Daten von destination.one">
             <p>Indoor-Spielplätze, Bäder, Tierparks, Spielplätze und Museen aus derselben Datenbank. Die Öffnungszeiten pflegen die Betreiber, manche Angaben sind älter. Der Stand steht bei jeder Idee.</p>
@@ -67,7 +71,8 @@ export function InfoView() {
         <ul className="list-disc space-y-1.5 pl-5">
           <li>Nur was im Umkreis liegt{s && ` (${s.radiusKm} km um ${s.home.name})`} und für kleine Kinder passt.</li>
           <li>Es muss samt Fahrt in eine freie Lücke im Kalender passen.</li>
-          <li>Ideen für draußen fallen weg, wenn es dort zu nass, zu kalt oder zu stürmisch wird.</li>
+          <li>Ideen für draußen fallen weg, wenn es dort zu nass, zu kalt oder zu stürmisch wird. Drinnen geht immer.</li>
+          <li>Von den vielen Spielplätzen erscheinen je Tag drei.</li>
         </ul>
         <ul className="space-y-2" aria-label="Bedeutung der Symbole">
           <li className="flex items-center gap-3"><SettingBadge setting="indoor" />Drinnen</li>

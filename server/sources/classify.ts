@@ -6,13 +6,13 @@ const has = (list: string[], ...names: string[]) => names.some((n) => list.some(
 
 /** Titel, die für kleine Kinder nichts sind, auch wenn die Kategorie „Familie“ dransteht */
 const NOT_FOR_KIDS = /sprechstunde|beratung|doppelkopf|skat(turnier|abend)|preisskat|trauer|mittagstisch|senior|yoga|kabarett|comedy|\bparty|tanzabend|stammtisch|vortrag|seminar|blutspende|ratssitzung|ausschuss|meisterschaft|weinprobe|\bbier|whisk|\bgin\b|tasting|führerschein|gottesdienst|chorprobe|klönschnack|frühstücken|klassentreffen|flow\b|community run|orgelkonzert|selbsthilfe|jugendliche und junge erwachsene|kolping|kunsthalle|männergruppe|frauengruppe/i;
-const FOR_KIDS = /kinder|\bfamilien|krabbel|baby|kleinkind|eltern-kind|puppen|kasper|märchen|clown|zauber(er|ei|show|haft)|magier|bilderb(uch|ücher)|vorlese|mitmach|spielefest|spielmobil|laternen|nikolaus|osterei|ostereier|streichel|pony|bauernhof|hüpfburg|kirmes|drachenfest|schneekönigin/i;
+const FOR_KIDS = /kinder|\bfamilien|krabbel|baby|kleinkind|eltern-kind|puppen|kasper|märchen|clown|zauber(er|ei|show|haft)|magier|bilderb(uch|ücher)|vorlese|mitmach|spielefest|spielmobil|laternen|nikolaus|osterei|ostereier|streichel|pony|bauernhof|hüpfburg|kirmes|drachenfest|schneekönigin|aladin|ganze familie/i;
 const MARKET = /markt|kirmes|basar|flohmarkt/i;
 
 /** Ausdrückliche Mindestaltersangabe, z. B. „ab 6 Jahren“ */
 export function minAge(text: string): number | undefined {
   const m = text.match(/(?:ab|für kinder ab|from)\s+(\d{1,2})\s*(?:jahre|j\.|years)/i)
-    ?? text.match(/(\d{1,2})\s*(?:-|–|bis)\s*\d{1,2}\s*(?:jahre|j\.)/i);
+    ?? text.match(/(\d{1,2})\s*(?:-|–|bis|und)\s*\d{1,2}\s*(?:jahre|j\.)/i);
   return m ? Number(m[1]) : undefined;
 }
 

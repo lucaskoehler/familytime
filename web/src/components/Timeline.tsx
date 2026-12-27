@@ -1,6 +1,7 @@
-import { House, type LucideIcon, MapPin, Trees } from 'lucide-react';
-import type { CalEvent, DayPlan, Segment, Suggestion } from '../../../shared/types.ts';
-import { CATEGORY_ICON, hm, PART_LABEL, when, where } from '../format.ts';
+import { Button } from '@heroui/react';
+import { House, type LucideIcon, Trees } from 'lucide-react';
+import type { CalEvent, DayPlan, Suggestion } from '../../../shared/types.ts';
+import { hm, isAnytime, span, when, where } from '../format.ts';
 
 type Open = (s: Suggestion) => void;
 
@@ -22,123 +23,103 @@ export function SettingBadge({ setting, small = false }: { setting: Suggestion['
   );
 }
 
-/** Alle Ideen eines freien Bereichs auf einem Blatt, durch Linien getrennt */
-export function IdeaList({ items, narrow = false, onOpen }: { items: Suggestion[]; narrow?: boolean; onOpen: Open }) {
+/** Alle Termine des Tages, je eine Zeile: Titel links, Uhrzeit rechts */
+export function EventList({ events, narrow = false }: { events: CalEvent[]; narrow?: boolean }) {
+  if (!events.length) return null;
   return (
-    <ul className="divide-y divide-separator overflow-hidden rounded-2xl bg-surface">
-      {items.map((s) => {
-        const Icon = CATEGORY_ICON[s.category];
-        return (
-          <li key={s.id}>
-            <button type="button" onClick={() => onOpen(s)}
-              className={`flex w-full cursor-pointer text-left hover:bg-surface-secondary focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent ${narrow ? 'px-3 py-2.5' : 'items-center gap-3 px-3.5 py-3'}`}>
-              {!narrow && <Icon size={22} strokeWidth={1.7} className="shrink-0 text-muted" aria-hidden />}
-              <span className="block min-w-0 flex-1">
-                <span lang="de" className={`block leading-snug font-semibold hyphens-auto [overflow-wrap:anywhere] ${narrow ? 'line-clamp-3 text-sm' : 'line-clamp-2'}`}>{s.title}</span>
-                <span className="mt-0.5 flex items-end justify-between gap-1 text-sm leading-snug text-muted">
-                  <span>{narrow ? <>{when(s)}<br />{where(s)}</> : `${when(s)}, ${where(s)}`}</span>
-                  {narrow && <SettingBadge setting={s.setting} small />}
-                </span>
-              </span>
-              {!narrow && <SettingBadge setting={s.setting} />}
-            </button>
-          </li>
-        );
-      })}
+    <ul className="space-y-1.5" aria-label="Termine">
+      {events.map((e) => (
+        <li key={e.id} className={`flex items-center rounded-xl bg-foreground text-background ${e.past ? 'opacity-55' : ''} ${narrow ? 'min-h-9 gap-2 px-2 text-sm' : 'min-h-11 gap-3 px-3'}`}>
+          <span className={`w-1 shrink-0 rounded-full ${narrow ? 'h-5' : 'h-6'}`} style={{ background: e.color ?? 'var(--background)' }} aria-hidden />
+          <span title={e.title} className="min-w-0 flex-1 truncate font-semibold">{e.title}</span>
+          {e.allDay
+            ? !narrow && <span className="shrink-0 text-sm opacity-80">Ganztägig</span>
+            : <span className="shrink-0 text-sm tabular-nums opacity-80">{narrow ? hm(e.start) : span(e.start, e.end)}</span>}
+        </li>
+      ))}
     </ul>
   );
 }
 
-function EventBlock({ events, past, narrow }: { events: CalEvent[]; past: boolean; narrow: boolean }) {
+/** Zeitspalte: Beginn groß, Ende klein darunter */
+function Time({ s }: { s: Suggestion }) {
+  if (isAnytime(s)) return null;
   return (
-    <div className="space-y-1.5">
-      {events.map((e) => (
-        <div key={e.id} className={`flex gap-3 rounded-2xl bg-foreground text-background ${past ? 'opacity-55' : ''} ${narrow ? 'p-2.5' : 'px-3.5 py-3'}`}>
-          <span className="w-1 shrink-0 rounded-full" style={{ background: e.color ?? 'var(--background)' }} aria-hidden />
-          <div className="min-w-0">
-            <p lang="de" className={`leading-snug font-semibold hyphens-auto [overflow-wrap:anywhere] ${narrow ? 'text-sm' : ''}`}>{e.title}</p>
-            <p className="text-sm opacity-80">{hm(e.start)}–{hm(e.end)}</p>
-            {e.location && <p className="flex gap-1 text-sm opacity-80"><MapPin size={14} className="mt-[3px] shrink-0" aria-hidden /><span className="line-clamp-2">{e.location}</span></p>}
-          </div>
-        </div>
-      ))}
-    </div>
+    <span className="w-12 shrink-0 tabular-nums">
+      <span className="block leading-snug font-semibold">{hm(s.open[0])}</span>
+      {!s.timeUnknown && <span className="block text-sm leading-snug text-muted"><span className="sr-only">bis </span><span aria-hidden>–</span>{hm(s.open[1])}</span>}
+    </span>
   );
 }
 
-const hasIdeas = (d: DayPlan) => d.segments.some((s) => s.type === 'free' && s.suggestions.length > 0);
+function IdeaRows({ items, narrow = false, onOpen }: { items: Suggestion[]; narrow?: boolean; onOpen: Open }) {
+  return (
+    <ul className="divide-y divide-separator overflow-hidden rounded-2xl bg-surface">
+      {items.map((s) => (
+        <li key={`${s.id}-${s.open[0]}`}>
+          <button type="button" onClick={() => onOpen(s)}
+            className={`flex w-full cursor-pointer text-left hover:bg-surface-secondary focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent ${narrow ? 'px-3 py-2.5' : 'min-h-14 items-start gap-3 px-3.5 py-3'}`}>
+            {!narrow && <Time s={s} />}
+            <span className="block min-w-0 flex-1">
+              <span lang="de" className={`block leading-snug font-semibold hyphens-auto [overflow-wrap:anywhere] ${narrow ? 'line-clamp-3 text-sm' : 'line-clamp-2'}`}>{s.title}</span>
+              <span className="mt-0.5 flex items-end justify-between gap-1 text-sm leading-snug text-muted">
+                <span>{narrow ? <><span className="whitespace-nowrap">{when(s).replace(/^offen /, '')}</span><br />{where(s)}</> : where(s)}</span>
+                {narrow && <SettingBadge setting={s.setting} small />}
+              </span>
+            </span>
+            {!narrow && <span className="self-center"><SettingBadge setting={s.setting} /></span>}
+          </button>
+        </li>
+      ))}
+    </ul>
+  );
+}
 
 /** Keine einzige Idee: sagen, was hilft */
 function NoIdeas({ narrow = false }: { narrow?: boolean }) {
   return (
     <p className={`rounded-2xl border border-dashed border-border text-sm ${narrow ? 'p-3' : 'px-4 py-3.5'}`}>
-      Keine Idee passt zu Wetter und Zeit. <a href="#einstellungen" className="font-semibold text-accent underline underline-offset-2">Umkreis vergrößern</a>
+      Nichts passt zu Wetter und Zeit. <a href="#einstellungen" className="font-semibold text-accent underline underline-offset-2">Umkreis vergrößern</a>
     </p>
   );
 }
 
-/** Tageskalender: feste Termine dunkel, freie Bereiche mit Ideen gefüllt */
-export function Timeline({ day, onOpen }: { day: DayPlan; onOpen: Open }) {
-  if (!day.segments.length) return <p className="text-sm text-muted">{day.isToday ? 'Heute steht nichts mehr an.' : 'Keine Termine.'}</p>;
-  const ideas = hasIdeas(day);
-  const row = (key: string, time: number, content: React.ReactNode, top = '') => (
-    <li key={key} className="grid grid-cols-[2.75rem_1fr] gap-2"><time className={`text-sm text-muted tabular-nums ${top}`}>{hm(time)}</time><div className="min-w-0">{content}</div></li>
-  );
-  return (
-    <ol className="space-y-4">
-      {day.segments.map((seg) => {
-        if (seg.type === 'event') return row(`e${seg.from}`, seg.from, <EventBlock events={seg.events} past={seg.past} narrow={false} />, 'pt-3');
-        return row(`f${seg.from}`, seg.from, (
-          <>
-            <h3 className={`text-sm font-semibold ${seg.suggestions.length ? 'mb-1.5' : 'text-muted'}`}>{PART_LABEL[seg.part]} frei</h3>
-            {seg.suggestions.length > 0 && <IdeaList items={seg.suggestions} onOpen={onOpen} />}
-          </>
-        ));
-      })}
-      {!ideas && !day.over && !day.more.length && <li><NoIdeas /></li>}
-    </ol>
-  );
+/** Tagesansicht: alles, was geht, nach Uhrzeit. Was keine Uhrzeit hat, steht darunter für sich. */
+export function IdeaList({ day, onOpen }: { day: DayPlan; onOpen: Open }) {
+  if (day.over) return day.isToday ? <p className="text-sm text-muted">Für heute ist es zu spät.</p> : null;
+  if (!day.ideas.length) return <NoIdeas />;
+  const groups = [
+    { title: 'Das könnt ihr machen', items: day.ideas.filter((s) => !isAnytime(s)) },
+    { title: 'Ohne feste Uhrzeit', items: day.ideas.filter(isAnytime) },
+  ].filter((g) => g.items.length);
+  return groups.map((g) => (
+    <section key={g.title}>
+      <h2 className="mb-1.5 text-sm font-semibold">{g.title}</h2>
+      <IdeaRows items={g.items} onOpen={onOpen} />
+    </section>
+  ));
 }
 
-const ROWS = [
-  { key: 'morning', label: 'Vormittag', from: 0, to: 720 },
-  { key: 'noon', label: 'Mittag', from: 720, to: 840 },
-  { key: 'afternoon', label: 'Nachmittag', from: 840, to: 1080 },
-  { key: 'evening', label: 'Abend', from: 1080, to: 1441 },
-];
-
-/** Wochenende (je zwei Ideen, mehr zeigt der Tag): gleiche Tageszeit steht in beiden Spalten auf einer Höhe */
-export function WeekendGrid({ days, onOpen }: { days: DayPlan[]; onOpen: Open }) {
-  const cell = (d: DayPlan, r: (typeof ROWS)[number]) => d.segments.filter((s) => s.from >= r.from && s.from < r.to);
-  /** Termin aus einer früheren Tageszeit, der hier noch läuft */
-  const running = (d: DayPlan, r: (typeof ROWS)[number]) => d.segments.find((s) => s.type === 'event' && s.from < r.from && s.to > r.from + 30);
-  const rows = ROWS.filter((r) => (r.key === 'evening' ? days.some((d) => cell(d, r).length) : !days.every((d) => d.isPast && !cell(d, r).length)));
-  const block = (seg: Segment) => (seg.type === 'event'
-    ? <EventBlock key={`e${seg.from}`} events={seg.events} past={seg.past} narrow />
-    : seg.suggestions.length > 0 && <IdeaList key={`f${seg.from}`} items={seg.suggestions.slice(0, 2)} narrow onOpen={onOpen} />);
+/** Wochenende: Termine, dann eine Auswahl je Tag. Beide Listen beginnen auf derselben Höhe. */
+export function WeekendGrid({ days, onOpen, onDay }: { days: DayPlan[]; onOpen: Open; onDay: (date: string) => void }) {
   return (
-    <div className="space-y-5">
-      {rows.map((r) => (
-        <section key={r.key} aria-label={r.label}>
-          <h3 className="mb-1.5 text-sm font-semibold">{r.label}</h3>
-          <div className="grid grid-cols-2 gap-3 sm:gap-5">
-            {days.map((d) => {
-              const segs = cell(d, r);
-              const shown = segs.some((s) => s.type === 'event' || s.suggestions.length);
-              const still = running(d, r);
-              return (
-                <div key={d.date} className="min-w-0 space-y-2">
-                  {segs.map(block)}
-                  {!shown && (still?.type === 'event'
-                    ? <p className="text-sm text-muted">Noch bis {hm(still.to)}: {still.events[0].title}</p>
-                    : r.key === 'morning' && !hasIdeas(d) && !d.over ? <NoIdeas narrow />
-                      : <p className="text-sm text-muted">{d.isPast ? '' : d.isToday && !segs.length ? 'Vorbei' : r.key === 'evening' ? '' : 'Frei'}</p>)}
-                </div>
-              );
-            })}
-          </div>
-        </section>
-      ))}
+    <div className="space-y-4">
+      {days.some((d) => d.events.length) && (
+        <div className="grid grid-cols-2 gap-3 sm:gap-5">{days.map((d) => <div key={d.date} className="min-w-0"><EventList events={d.events} narrow /></div>)}</div>
+      )}
+      <div className="grid grid-cols-2 items-start gap-3 sm:gap-5">
+        {days.map((d) => {
+          const top = d.ideas.filter((s) => s.top);
+          const count = new Set(d.ideas.map((s) => s.id)).size;
+          return (
+            <div key={d.date} className="min-w-0">
+              {top.length > 0 && <IdeaRows items={top} narrow onOpen={onOpen} />}
+              {count > new Set(top.map((s) => s.id)).size && <Button variant="ghost" size="lg" fullWidth className="mt-1 px-2" onPress={() => onDay(d.date)}>Alle {count} zeigen</Button>}
+              {!top.length && !d.isPast && (d.over ? <p className="text-sm text-muted">Für heute ist es zu spät.</p> : <NoIdeas narrow />)}
+            </div>
+          );
+        })}
+      </div>
     </div>
   );
 }

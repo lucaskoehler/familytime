@@ -104,8 +104,8 @@ export function spread(startIso: string, endIso: string, hideEnd: boolean): Reco
 
 export const events: ActivitySource = {
   id: 'events',
-  label: 'Veranstaltungen',
-  description: 'Termine der Städte und Gemeinden sowie des Emsland Tourismus',
+  label: 'Kalender der Städte und Gemeinden',
+  description: 'Meppen, Lingen, Haren, Haselünne, Geeste und weitere Orte, dazu der Emsland Tourismus',
   async load(ctx) {
     // Immer ganze Kalenderwochen laden, damit Blättern aus dem Zwischenspeicher kommt
     const weeks = [...new Set(ctx.dates.map(monday))];

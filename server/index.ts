@@ -61,7 +61,7 @@ app.get<{ Querystring: { from: string; days: number } }>('/api/plan', {
         weatherHome: weather?.data.get(homeCell)?.[date],
         weatherAt: (a) => weather?.data.get(cell(a.lat, a.lon))?.[date],
       });
-      for (const seg of day.segments) if (seg.type === 'free') seg.suggestions.forEach((x) => shown.add(x.id));
+      day.ideas.forEach((x) => { if (x.top) shown.add(x.id); });
       return day;
     }),
   };
@@ -74,7 +74,7 @@ app.get('/api/settings', async () => ({
 
 app.get('/api/info', async () => ({
   version,
-  updated: { activities: lastUpdate.get('meta.et4.de') ?? null, weather: lastUpdate.get('api.open-meteo.com') ?? null },
+  updated: { activities: lastUpdate.get('meta.et4.de') ?? null, weather: lastUpdate.get('api.open-meteo.com') ?? null, waslosin: lastUpdate.get('www.waslosin.de') ?? null },
   settings: publicSettings(),
 }));
 

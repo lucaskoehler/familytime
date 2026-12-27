@@ -5,18 +5,20 @@ Selbstgehostete Familien-App für Lucas' Homelab: Tageskalender mit Wetter und k
 ## Vorgaben von Lucas
 
 - HeroUI (v3) und Lucide-Icons.
-- Hauptansicht ist der Tag: oben eine schöne Karte mit Vormittag/Mittag/Nachmittag, darunter iCloud-Termine, freie Bereiche mit Vorschlägen gefüllt.
+- Hauptansicht ist der Tag (Konzept seit 0.4.0): oben die Karte mit Vormittag/Mittag/Nachmittag, nur Wetter. Darunter alle Termine, je eine einzeilige dunkle Karte (Titel links, Uhrzeit rechts). Darunter **alle** passenden Aktivitäten als Liste, nach Beginn sortiert, „Ohne feste Uhrzeit“ am Ende. Spielplätze höchstens drei.
+- „Passend“ heißt: samt Fahrt in einer Lücke im Kalender machbar. Bei gutem Wetter auch Drinnen zeigen, bei schlechtem **nichts für draußen**.
+- Am Wochenende je Tag Termine und eine Auswahl (`top`, sechs Stück), „Alle zeigen“ öffnet den Tag.
 - Umschalter Tag/Wochenende, am Wochenende Samstag und Sonntag **immer nebeneinander**, auch am Handy. Pfeile, nie in die Vergangenheit.
 - Vorschläge müssen kindgeeignet sein **und** zum Wetter passen. Umkreis einstellbar (Standard 30 km).
 - Seit 0.2.0: Platz sparen. „Heute“ steht neben den Pfeilen und nur, wenn man weggeblättert hat. Die Wetterkarte bleibt niedrig. Ideen zeigen drinnen/draußen nur als farbiges Icon (blau, grün, gelb für beides), die Wetterbegründung steht in der Detailansicht.
-- Gestaltung seit 0.3.0: Die Landschaft ist das eine Besondere (Himmel je Tagesdrittel, Mühle dreht nach Wind, Lastenrad fährt mit der Uhrzeit). Alles andere bleibt ruhig: eine Schrift, Ideen als Liste auf einem Blatt statt Einzelkarten, feste Termine dunkel, alles linksbündig an denselben Spalten. Am Wochenende stehen gleiche Tageszeiten auf einer Höhe.
+- Gestaltung seit 0.3.0: Die Landschaft ist das eine Besondere (Himmel je Tagesdrittel, Mühle dreht nach Wind, Lastenrad fährt mit der Uhrzeit). Alles andere bleibt ruhig: eine Schrift, Ideen als Liste auf einem Blatt statt Einzelkarten, feste Termine dunkel, alles linksbündig an denselben Spalten.
 - Info-Seite (`InfoView.tsx`) nennt alle Quellen. Bei neuen Quellen dort ergänzen.
 - Leicht erweiterbar.
 
 ## Aufbau
 
 - `shared/types.ts`: Typen für Server und Oberfläche. Uhrzeiten sind Minuten seit Mitternacht (Ortszeit).
-- `server/planner.ts`: freie Bereiche, Besuchszeit mit Fahrt, Auswahl und Punkte, Satz zum Tag.
+- `server/planner.ts`: freie Bereiche, Besuchszeit mit Fahrt, Liste und Auswahl des Tages, Satz zum Tag.
 - `server/weather.ts`: Open-Meteo je Rasterzelle, `rate()` mit allen Wetterschwellen.
 - `server/sources/`: Quellen (`ActivitySource`), `classify.ts` = Kindereignung und drinnen/draußen.
 - `server/calendar.ts`: iCloud per CalDAV (tsdav) oder ICS-Link, nur lesend.
@@ -30,6 +32,8 @@ Selbstgehostete Familien-App für Lucas' Homelab: Tageskalender mit Wetter und k
 
 ## Regeln
 
+- Die Kalender von Meppen, Lingen, Haren, Haselünne und Geeste speisen sich aus derselben destination.one-Datenbank, die `events` liest. Nicht zusätzlich auslesen.
+- waslosin.de ist ein Nachrichtenportal: `waslosin.ts` liest Datum und Uhrzeit aus dem Anreißer. Nur Titel, Termin und Link zeigen, nie Artikeltext. Fehlgriffe als Testfall aufnehmen.
 - emsland.com nicht auslesen: `robots.txt` sperrt die Ergebnisseiten. Die offene Schnittstelle liefert dieselben Termine.
 - Merkmale der Datenquelle sind unzuverlässig: „kostenfrei“ und „kostenpflichtig“ stehen oft gleichzeitig drin, die Kategorie „Familie, Kinder und Jugendliche“ klebt auch an Weinabenden. Neue Ausreißer als Testfall in `tests/planner.test.ts` aufnehmen.
 - Das Repo ist öffentlich: keine Namen, Geburtsdaten, Adressen oder Zugangsdaten in Code, Tests oder Demo-Daten. Persönliches gehört in `data/`.

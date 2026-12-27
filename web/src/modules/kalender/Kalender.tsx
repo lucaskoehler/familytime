@@ -1,11 +1,11 @@
 import { Alert, Button, Skeleton, ToggleButton, ToggleButtonGroup } from '@heroui/react';
-import { CalendarDays, ChevronLeft, ChevronRight, Info, Settings } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Info, Settings } from 'lucide-react';
 import { useState } from 'react';
 import type { DayPlan, PlanResponse, Suggestion } from '../../../../shared/types.ts';
 import { api, forgetPlans, type SettingsResponse, usePlan } from '../../api.ts';
 import { DayHead, DaySummary } from '../../components/DaySummary.tsx';
 import { IdeaDrawer } from '../../components/IdeaDrawer.tsx';
-import { IdeaList, Timeline, WeekendGrid } from '../../components/Timeline.tsx';
+import { EventList, IdeaList, WeekendGrid } from '../../components/Timeline.tsx';
 import { addDays, dayLong, dayName, saturday, todayLocal } from '../../format.ts';
 
 type View = 'day' | 'weekend';
@@ -35,6 +35,8 @@ export function Kalender() {
   };
   const go = (n: number) => { setDate(n < 0 && addDays(from, n) < first ? today : addDays(from, n)); scrollTo({ top: 0 }); };
 
+  const openDay = (d: string) => { switchTo('day'); setDate(d); scrollTo({ top: 0 }); };
+
   const hide = async (s: Suggestion) => {
     const { settings } = await api<SettingsResponse>('/settings');
     await api('/settings', 'PATCH', { hidden: [...settings.hidden, { id: s.id, title: s.title }] });
@@ -63,7 +65,7 @@ export function Kalender() {
 
       <header className="mt-4 mb-3 flex items-center gap-1.5">
         <div className="min-w-0 flex-1" aria-live="polite">
-          <h1 className="text-[1.75rem] leading-none font-semibold tracking-[-0.015em]">{title}</h1>
+          <h1 className="text-xl min-[360px]:text-[1.75rem] leading-none font-semibold tracking-[-0.015em]">{title}</h1>
           <p className="mt-1.5 text-sm leading-tight text-muted">{sub}</p>
         </div>
         {from > first && <Button size="lg" variant="ghost" className="px-3" onPress={() => { setDate(today); scrollTo({ top: 0 }); }}>Heute</Button>}
@@ -82,9 +84,8 @@ export function Kalender() {
       {plan && view === 'day' && <Day key={plan.days[0].date} day={plan.days[0]} onOpen={setIdea} onTomorrow={() => go(1)} />}
       {plan && view === 'weekend' && (
         <div className="space-y-5">
-          <div className="grid grid-cols-2 gap-3 sm:gap-5">{plan.days.map((d) => <DayHead key={d.date} day={d} onOpen={() => { switchTo('day'); setDate(d.date); scrollTo({ top: 0 }); }} />)}</div>
-          {plan.days.some((d) => d.allDay.length) && <div className="grid grid-cols-2 gap-3 sm:gap-5">{plan.days.map((d) => <div key={d.date}><AllDay day={d} /></div>)}</div>}
-          <WeekendGrid days={plan.days} onOpen={setIdea} />
+          <div className="grid grid-cols-2 gap-3 sm:gap-5">{plan.days.map((d) => <DayHead key={d.date} day={d} onOpen={() => openDay(d.date)} />)}</div>
+          <WeekendGrid days={plan.days} onOpen={setIdea} onDay={openDay} />
         </div>
       )}
       <a href="#info" className="mx-auto mt-6 flex min-h-11 w-fit items-center gap-1.5 px-3 text-sm text-muted underline underline-offset-2"><Info size={16} aria-hidden />Woher kommen die Infos?</a>
@@ -93,31 +94,15 @@ export function Kalender() {
   );
 }
 
-function AllDay({ day }: { day: DayPlan }) {
-  if (!day.allDay.length) return null;
-  return (
-    <ul className="flex flex-wrap gap-2" aria-label="Ganztägig">
-      {day.allDay.map((e) => <li key={e.id} className="flex items-start gap-2 rounded-xl bg-default px-3 py-1.5 text-sm font-medium"><CalendarDays size={16} className="mt-0.5 shrink-0" aria-hidden />{e.title}</li>)}
-    </ul>
-  );
-}
-
 function Day({ day, onOpen, onTomorrow }: { day: DayPlan; onOpen: (s: Suggestion) => void; onTomorrow: () => void }) {
-  const [all, setAll] = useState(false);
-  const more = all ? day.more : day.more.slice(0, 3);
   return (
     <div className="space-y-5">
-      <DaySummary day={day} onOpen={onOpen} />
-      <AllDay day={day} />
-      <Timeline day={day} onOpen={onOpen} />
+      <div className="space-y-2">
+        <DaySummary day={day} />
+        <EventList events={day.events} />
+      </div>
+      <IdeaList day={day} onOpen={onOpen} />
       {day.over && day.isToday && <Button size="lg" fullWidth onPress={onTomorrow}>Was geht morgen?</Button>}
-      {more.length > 0 && (
-        <section>
-          <h2 className="mb-1.5 text-sm font-semibold">Geht auch</h2>
-          <IdeaList items={more} onOpen={onOpen} />
-          {more.length < day.more.length && <Button variant="ghost" fullWidth size="lg" onPress={() => setAll(true)}>{day.more.length - more.length} weitere zeigen</Button>}
-        </section>
-      )}
     </div>
   );
 }

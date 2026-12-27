@@ -39,6 +39,13 @@ const PLACES: P[] = [
   ['p_100028722', 'Speichersee Geeste', '', 'Geeste', 52.592, 7.29, 'Spielplatz', [], [], '', 'Rundweg am See mit Spielplatz.'],
   ['p_100145778', 'Spielplätze "Am See"', '', 'Haselünne', 52.669, 7.5, 'Spielplatz', [], [], '', 'Spielplätze am Haselünner See.'],
 ];
+// Ausgedachte Artikel im Stil des Portals
+const post = (id: number, date: string, title: string, excerpt: string) => ({ id, date: `${date}T10:00:00`, link: 'https://www.waslosin.de/', title: { rendered: title }, excerpt: { rendered: `<p>${excerpt}</p>\n` } });
+const POSTS = [
+  post(1, '2026-12-20', 'Kasper kommt nach Geeste &#8211; Puppentheater im Heimathaus', 'Geeste (pm). Am Montag, den 28. Dezember 2026, um 15 Uhr zeigt eine Puppenbühne im Heimathaus ein Stück für die ganze Familie.'),
+  post(2, '2026-12-07', 'Kinderoper &#8222;Die Schneekönigin&#8220; in Lingen', 'Lingen (pm). Am Dienstag, den 29. Dezember 2026, ist ein Familienstück im Theater zu sehen. Die Vorstellungen beginnen um 11 und 15 Uhr.'),
+  post(3, '2026-12-21', 'Kinder spenden für guten Zweck', 'Meppen (pm). Am 27. Dezember 2026 übergaben Kinder eine Spende.'),
+];
 const LONG: Record<string, string> = { Mo: 'Monday', Tu: 'Tuesday', We: 'Wednesday', Th: 'Thursday', Fr: 'Friday', Sa: 'Saturday', Su: 'Sunday' };
 const isoAt = (d: string, t: string) => (t === '24:00' ? `${addDays(d, 1)}T00:00:00+01` : `${d}T${t}:00+01`);
 const common = (lic = 'CC-BY-SA') => ({ attributes: [{ key: 'license', value: lic }], addresses: [{ rel: 'copyright', name: 'Emsland Tourismus GmbH' }], changed: '2026-12-17T13:51:00+01:00' });
@@ -76,6 +83,7 @@ export function demoJson(url: string): unknown {
     } };
     return u.searchParams.get('latitude')!.split(',').map(() => one);
   }
+  if (u.host === 'www.waslosin.de') return POSTS;
   if (u.searchParams.get('type') === 'Event') {
     const a = u.searchParams.get('startdate')!.slice(0, 10), b = u.searchParams.get('enddate')!.slice(0, 10);
     const items = EVENTS.flatMap(([id, title, name, street, city, latitude, longitude, categories, features, times, web, text]) =>

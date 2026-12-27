@@ -4,7 +4,7 @@ Was machen wir heute? Tageskalender der Familie mit Wetter und passenden Ausflug
 
 ## Funktionen
 
-- **Tag:** Karte mit dem Himmel für Vormittag, Mittag und Nachmittag, darunter die Termine aus iCloud und Ideen für die freien Zeiten.
+- **Tag:** Karte mit dem Himmel für Vormittag, Mittag und Nachmittag, darunter die Termine aus iCloud, je eine Zeile, und alles, was an dem Tag geht, nach Uhrzeit sortiert.
 - **Wochenende:** Samstag und Sonntag nebeneinander. Die Pfeile springen weiter, nie in die Vergangenheit.
 - **Wetter entscheidet:** Jede Idee wird mit der Vorhersage an ihrem Ort und zu ihrer Uhrzeit geprüft. Bei Regen fällt weg, was draußen ist.
 - **Passend für kleine Kinder:** Abendtermine, Vorträge, Partys und zu hohe Altersangaben werden aussortiert.
@@ -37,7 +37,8 @@ Das Passwort liegt mit AES-256-GCM verschlüsselt in `data/settings.json`, der S
 
 | Was | Quelle | Auffrischung |
 | --- | --- | --- |
-| Veranstaltungen, Ausflugsziele | offene Daten der Kommunen und des Emsland Tourismus über destination.one | 6 bzw. 24 Stunden |
+| Kalender der Städte und Gemeinden (Meppen, Lingen, Haren, Haselünne, Geeste …), Ausflugsziele | offene Daten der Kommunen und des Emsland Tourismus über destination.one | 6 bzw. 24 Stunden |
+| Familientermine aus Artikeln | waslosin.de, Rubrik „Kultur & Leben“ (WordPress-Schnittstelle, Datum aus dem Anreißer gelesen) | 6 Stunden |
 | Wetter (16 Tage) | Open-Meteo, frei für private Nutzung | 1 Stunde |
 | Lieblingsorte | `places` in `data/settings.json` | – |
 

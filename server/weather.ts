@@ -121,6 +121,7 @@ export function rate(hours: HourWeather[], setting: Setting, need?: 'summer'): {
   }
 
   if (ice) return { fit: 'schlecht', reason: 'Glätte möglich' };
+  if (setting === 'unknown' && (rain >= 0.5 || prob >= 70)) return { fit: 'schlecht', reason: 'Zu nass, falls es draußen ist' };
   if (setting === 'mixed' || setting === 'unknown') {
     const where = setting === 'mixed' ? 'Drinnen und draußen' : 'Ob drinnen, ist nicht angegeben';
     if (gust >= 85) return { fit: 'schlecht', reason: 'Zu stürmisch' };
@@ -132,7 +133,7 @@ export function rate(hours: HourWeather[], setting: Setting, need?: 'summer'): {
 
   if (thunder) return { fit: 'schlecht', reason: 'Gewitter' };
   if (gust >= 65) return { fit: 'schlecht', reason: 'Zu stürmisch' };
-  if (rain >= 1.5 || (rain >= 0.5 && prob >= 75)) return { fit: 'schlecht', reason: 'Zu nass' };
+  if (rain >= 0.5 || prob >= 70) return { fit: 'schlecht', reason: 'Zu nass' };
   if (cold < -5) return { fit: 'schlecht', reason: 'Zu kalt' };
   if (warm > 33) return { fit: 'schlecht', reason: 'Zu heiß' };
   if (rain >= 0.2 || prob >= 50) return { fit: 'geht', reason: 'Draußen, kurze Schauer möglich' };

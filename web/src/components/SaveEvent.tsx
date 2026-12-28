@@ -26,7 +26,7 @@ export function SaveEvent({ idea: s, calendars, onSaved }: { idea: Suggestion; c
   if (!calendars.length) {
     return <p className="w-full text-sm text-muted">Zum Eintragen in den Kalender braucht Familytime euren <a href="#einstellungen" className="font-medium text-accent underline underline-offset-2">Apple-Account</a>.</p>;
   }
-  if (!open) return <Button size="lg" variant="secondary" fullWidth onPress={() => setOpen(true)}><CalendarPlus size={18} aria-hidden />In den Kalender</Button>;
+  if (!open) return <Button size="lg" fullWidth onPress={() => setOpen(true)}><CalendarPlus size={18} aria-hidden />In den Kalender</Button>;
 
   const save = async () => {
     const [start, end] = [parse(from), parse(to)];

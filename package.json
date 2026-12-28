@@ -1,6 +1,6 @@
 {
   "name": "familytime",
-  "version": "0.8.2",
+  "version": "0.9.0",
   "private": true,
   "type": "module",
   "description": "Familien-App: Kalender, Wetter und passende Ausflugsideen in der Umgebung",

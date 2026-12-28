@@ -6,7 +6,7 @@ import { api, forgetPlans, type SettingsResponse, useHighlights, usePlan } from 
 import { DayHead, DaySummary } from '../../components/DaySummary.tsx';
 import { IdeaDrawer } from '../../components/IdeaDrawer.tsx';
 import { Loading, Rows } from '../../components/Loading.tsx';
-import { EventList, IdeaList, IdeaRows, WeekendGrid } from '../../components/Timeline.tsx';
+import { DayColumns, EventList, Heading, IdeaRows, WeekendGrid } from '../../components/Timeline.tsx';
 import { addDays, dayLong, dayName, saturday, todayLocal } from '../../format.ts';
 
 type View = 'day' | 'weekend';
@@ -57,11 +57,11 @@ export function Kalender() {
   return (
     <main>
       <div className="flex items-center gap-2">
-        <ToggleButtonGroup fullWidth size="lg" className="flex-1" disallowEmptySelection selectionMode="single" aria-label="Ansicht" selectedKeys={[view]} onSelectionChange={(k) => { const v = [...k][0]; if (v) switchTo(v as View); }}>
+        <ToggleButtonGroup fullWidth size="lg" className="flex-1 lg:max-w-md" disallowEmptySelection selectionMode="single" aria-label="Ansicht" selectedKeys={[view]} onSelectionChange={(k) => { const v = [...k][0]; if (v) switchTo(v as View); }}>
           <ToggleButton id="day">Tag</ToggleButton>
           <ToggleButton id="weekend">Wochenende</ToggleButton>
         </ToggleButtonGroup>
-        <Button size="lg" variant="ghost" isIconOnly aria-label="Einstellungen" className="-mr-2" onPress={() => { location.hash = 'einstellungen'; }}><Settings size={22} aria-hidden /></Button>
+        <Button size="lg" variant="ghost" isIconOnly aria-label="Einstellungen" className="-mr-2 ml-auto" onPress={() => { location.hash = 'einstellungen'; }}><Settings size={22} aria-hidden /></Button>
       </div>
 
       <header className="mt-4 mb-3 flex items-center gap-1.5">
@@ -102,8 +102,8 @@ function Ahead({ plan, onOpen }: { plan: PlanResponse; onOpen: (s: Suggestion) =
   if (!list.length) return null;
   return (
     <section>
-      <h2 className="mb-1.5 text-sm font-semibold">Demnächst</h2>
-      <IdeaRows items={list} ahead onOpen={onOpen} />
+      <Heading>Demnächst</Heading>
+      <IdeaRows items={list} lead="date" onOpen={onOpen} />
     </section>
   );
 }
@@ -111,14 +111,13 @@ function Ahead({ plan, onOpen }: { plan: PlanResponse; onOpen: (s: Suggestion) =
 function Day({ plan, onOpen, onTomorrow }: { plan: PlanResponse; onOpen: (s: Suggestion) => void; onTomorrow: () => void }) {
   const day = plan.days[0];
   return (
-    <div className="space-y-5">
+    <DayColumns day={day} hideClash={plan.hideClash} onOpen={onOpen} ahead={day.isToday && <Ahead plan={plan} onOpen={onOpen} />}>
       <div className="space-y-2">
         <DaySummary day={day} />
         <EventList events={day.events} />
       </div>
-      <IdeaList day={day} hideClash={plan.hideClash} onOpen={onOpen} ahead={day.isToday && <Ahead plan={plan} onOpen={onOpen} />} />
       {day.over && day.isToday && <Button size="lg" fullWidth onPress={onTomorrow}>Was geht morgen?</Button>}
-    </div>
+    </DayColumns>
   );
 }
 

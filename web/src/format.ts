@@ -25,8 +25,9 @@ export const weekday = (date: string) => new Date(`${date}T12:00:00Z`).getUTCDay
 export const saturday = (date: string) => (weekday(date) === 0 ? addDays(date, -1) : addDays(date, 6 - weekday(date)));
 export const todayLocal = () => new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Berlin' });
 
+export const town = (s: Suggestion) => (s.city ?? '').replace(/ \((Ems|Emsland|NL)\)/, '');
 /** „Lingen (Ems), 20 km“ → „Lingen, 20 km“, Zahl und Einheit bleiben zusammen */
-export const where = (s: Suggestion) => `${(s.city ?? '').replace(/ \((Ems|Emsland|NL)\)/, '')}${s.km < 2 ? '' : `, ${s.km}\u00a0km`}`;
+export const where = (s: Suggestion) => `${town(s)}${s.km < 2 ? '' : `, ${s.km}\u00a0km`}`;
 
 export const deg = (n: number) => `${n}°`.replace('-', '−');
 export const PART_LABEL: Record<PartKey, string> = { morning: 'Vormittag', noon: 'Mittag', afternoon: 'Nachmittag' };

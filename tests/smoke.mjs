@@ -27,9 +27,12 @@ const lunch = page.getByRole('list', { name: 'Termine' }).getByRole('listitem').
 await page.getByRole('heading', { name: 'Demnächst' }).waitFor();
 assert.equal(await page.getByText('Mittagessen bei Oma').count(), 1, 'Termin steht einmal unter der Karte');
 assert((await lunch.boundingBox()).height <= 48, 'Termin ist einzeilig');
-const times = async () => (await page.locator('main section:has(> h2:text-is("Geht immer wieder")) li button').allInnerTexts()).map((t) => t.match(/^\d\d:\d\d/)?.[0]).filter(Boolean);
-assert((await times()).length > 3);
-assert.deepEqual(await times(), [...await times()].sort(), 'Aktivitäten stehen nach Uhrzeit');
+const always = page.locator('main section:has(> h2:text-is("Geht immer wieder")) li button');
+assert.equal(await always.count(), 5, 'erst eine kurze Auswahl');
+await page.getByRole('button', { name: /^Alle \d+ zeigen$/ }).click();
+assert((await always.count()) > 6);
+const ways = (await always.allTextContents()).map((t) => Number(t.match(/(\d+)\sMin/)[1]));
+assert.deepEqual(ways, [...ways].sort((a, b) => a - b), 'was immer geht, steht nach Fahrzeit');
 assert(await nav('Vorheriger Tag').isDisabled(), 'kein Blättern in die Vergangenheit');
 assert.equal(await width(), 390);
 
@@ -66,6 +69,7 @@ await nav('Heute').click();
 await nav('Heute').waitFor({ state: 'detached' });
 await page.getByRole('heading', { name: 'Heute', exact: true }).waitFor();
 
+await page.getByRole('button', { name: /^Alle \d+ zeigen$/ }).click();
 await page.getByRole('button', { name: /Zappelarena/ }).first().click();
 await page.getByRole('dialog').getByText(/Geöffnet 1\d–1\d\sUhr/).waitFor();
 await page.getByRole('button', { name: 'Nicht mehr vorschlagen' }).click();
@@ -77,6 +81,7 @@ await page.getByRole('heading', { name: 'Dieses Wochenende' }).waitFor();
 assert(await nav('Vorheriges Wochenende').isDisabled());
 await nav('Nächstes Wochenende').click();
 await page.getByText('Kindergeburtstag Mia').waitFor();
+assert.equal(await page.getByText('Besuch aus Münster').count(), 1, 'Termin über beide Tage ist ein Balken');
 const [sat, sun] = await Promise.all(['Samstag', 'Sonntag'].map((n) => page.getByRole('region', { name: n, exact: true }).boundingBox()));
 assert(sat.y === sun.y && sun.x >= sat.x + sat.width, 'Samstag und Sonntag stehen nebeneinander');
 assert.equal(await width(), 390);

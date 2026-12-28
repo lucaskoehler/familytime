@@ -46,9 +46,9 @@ export function IdeaDrawer({ idea, calendars, onClose, onSaved, onHide }: { idea
                 {error && <p role="alert" className="mt-4 text-sm text-danger">{error}</p>}
               </Drawer.Body>
               <Drawer.Footer className="flex-wrap gap-2">
+                <SaveEvent key={`${s.id}-${s.date}-${s.open[0]}`} idea={s} calendars={calendars} onSaved={onSaved} />
                 <a className={`${link} button--secondary button--lg`} href={`https://maps.apple.com/?daddr=${s.lat},${s.lon}`} target="_blank" rel="noreferrer"><Car size={18} aria-hidden />Route</a>
                 {s.url && <a className={`${link} button--secondary button--lg`} href={s.url} target="_blank" rel="noreferrer"><ExternalLink size={18} aria-hidden />Webseite</a>}
-                <SaveEvent key={`${s.id}-${s.date}-${s.open[0]}`} idea={s} calendars={calendars} onSaved={onSaved} />
                 <Button variant="ghost" fullWidth onPress={() => void onHide(s).catch((e: Error) => setError(e.message))}><EyeOff size={18} aria-hidden />Nicht mehr vorschlagen</Button>
               </Drawer.Footer>
             </>

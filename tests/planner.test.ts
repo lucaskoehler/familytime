@@ -6,6 +6,7 @@ import { kidScore, minAge, placeMinAge, settingOf } from '../server/sources/clas
 import { closed, isRegular, mergeSame, openings, spread } from '../server/sources/destinationOne.ts';
 import { dropDoubles } from '../server/sources/index.ts';
 import { findDates, fromPost } from '../server/sources/waslosin.ts';
+import { isDark, isFestive, seasonOf } from '../web/src/season.ts';
 import { hoursOn } from '../server/sources/ownPlaces.ts';
 import { DEFAULT_SETTINGS } from '../server/defaults.ts';
 import { holiday, midnight, monday } from '../server/time.ts';
@@ -285,5 +286,17 @@ describe('Ausblick und Eintragen', () => {
     expect(ev).toMatchObject({ start: 630, end: 1440, title: e.title, location: e.location, allDay: false });
     expect(toIcs(e).uid).toBe(uid);
     expect(toIcs({ ...e, start: 700 }).uid).not.toBe(uid);
+  });
+});
+
+describe('Jahreszeiten', () => {
+  it('kennt Jahreszeit und Lichterkette', () => {
+    expect(['2026-12-28', '2027-02-28', '2027-03-01', '2027-08-31', '2027-11-30'].map(seasonOf)).toEqual(['winter', 'winter', 'spring', 'summer', 'autumn']);
+    expect(['2026-12-01', '2027-01-06', '2027-01-07', '2026-11-30'].map(isFestive)).toEqual([true, true, false, false]);
+  });
+  it('weiß grob, wann es dunkel ist', () => {
+    const at = (iso: string) => { const d = new Date(iso); d.getTimezoneOffset = () => -new Date(iso.slice(0, 19) + 'Z').getTime() / 60000 + d.getTime() / 60000; const h = Number(iso.slice(11, 13)), m = Number(iso.slice(14, 16)); d.getHours = () => h; d.getMinutes = () => m; return isDark(d); };
+    expect(['2026-12-28T08:15:00+01:00', '2026-12-28T12:00:00+01:00', '2026-12-28T17:00:00+01:00'].map(at)).toEqual([true, false, true]);
+    expect(['2027-06-21T06:00:00+02:00', '2027-06-21T21:15:00+02:00', '2027-06-21T22:30:00+02:00'].map(at)).toEqual([false, false, true]);
   });
 });

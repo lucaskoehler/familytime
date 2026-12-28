@@ -15,7 +15,7 @@ export function DaySummary({ day }: { day: DayPlan }) {
         {day.parts.map((p) => (
           <div key={p.key} className="pr-1 pl-4">
             <h3 className="text-sm">{PART_LABEL[p.key]}</h3>
-            <div className="-ml-1 flex h-11 items-center gap-1">
+            <div className="-ml-1 flex h-11 items-center gap-2">
               {p.weather
                 ? <><span className="h-10 w-11 shrink-0"><SkyPiece sky={p.weather.sky} /></span><span className="text-2xl font-semibold tabular-nums">{deg(p.weather.temp)}</span></>
                 : <CloudOff size={22} className="ml-1" aria-hidden />}
@@ -24,7 +24,7 @@ export function DaySummary({ day }: { day: DayPlan }) {
           </div>
         ))}
       </div>
-      <div className="relative"><Land parts={day.parts} {...groundLife(life)} />{day.isToday && <NowRider />}</div>
+      <div className="relative"><Land parts={day.parts} date={day.date} isToday={day.isToday} {...groundLife(life)} />{day.isToday && <NowRider />}</div>
     </section>
   );
 }
@@ -50,7 +50,7 @@ export function DayHead({ day, onOpen }: { day: DayPlan; onOpen: () => void }) {
         </div>
       )}
       <p className="mb-auto px-3 pt-1 text-sm leading-tight">{day.headline}</p>
-      <div className="mt-1"><Land parts={day.parts} small /></div>
+      <div className="mt-1"><Land parts={day.parts} date={day.date} isToday={day.isToday} small /></div>
     </section>
   );
 }
